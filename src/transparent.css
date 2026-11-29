@@ -89,7 +89,7 @@
   margin:0 auto;
   padding:48px 24px 8px;
   display:grid;
-  grid-template-columns:minmax(0,5fr) minmax(0,5.4fr);
+  grid-template-columns:minmax(0,5fr) minmax(0,6fr);
   gap:clamp(32px,3.5vw,48px);
   align-items:start;
 }
