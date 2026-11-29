@@ -406,11 +406,7 @@
   .t-main{
     padding:0 22px 60px;
   }
-  .t-hero{
-    grid-template-columns:minmax(0,1fr);
-    gap:28px;
-    padding:38px 18px 8px;
-  }
+  .t-hero{grid-template-columns:1fr;gap:28px;padding:38px 18px 8px}
   .t-editor-app[data-mode='upload']{
     order:-1;
   }
