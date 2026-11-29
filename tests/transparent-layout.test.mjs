@@ -4,6 +4,8 @@ import { readFileSync } from 'node:fs';
 import { renderTransparentPage } from '../scripts/content/transparent-renderer.ts';
 
 const css = readFileSync(new URL('../src/transparent.css', import.meta.url), 'utf8');
+const editorCore = readFileSync(new URL('../src/editor-core.ts', import.meta.url), 'utf8');
+const editorEntry = readFileSync(new URL('../src/transparent-editor.ts', import.meta.url), 'utf8');
 
 test('transparent page metadata stays in normal flow beneath hero copy', () => {
   assert.match(css, /\.t-hero-copy \.page-meta\s*\{[^}]*margin:\s*14px 0 0/s);
@@ -43,4 +45,48 @@ test('transparent route still renders the live editor inside its hero and keeps 
   assert.match(html, /<script type="module" src="\/assets\/transparent-editor\.js"><\/script>/);
   assert.match(html, /"@type":"FAQPage"/);
   assert.match(html, /rel="canonical" href="https:\/\/clearcutt\.in\/transparent-background\//);
+});
+
+test('desktop typography and upload controls are deliberately larger without changing mobile overrides', () => {
+  assert.match(css, /@media\s*\(min-width:\s*1024px\)/);
+  assert.match(css, /\.t-hero-copy h1\s*\{[^}]*font-size:\s*clamp\(54px,4\.05vw,66px\)/s);
+  assert.match(css, /\.t-hero-copy \.t-intro\s*\{[^}]*font-size:\s*20px/s);
+  assert.match(css, /\.t-benefits\s*\{[^}]*font-size:\s*17px/s);
+  assert.match(css, /\.t-section p\s*\{[^}]*font-size:\s*18px/s);
+  assert.match(css, /\.t-editor-app \.model-note\s*\{[^}]*font-size:\s*15px!important/s);
+  assert.match(css, /\.t-editor-app \.upload-panel \.primary\s*\{[^}]*min-height:\s*62px[^}]*font-size:\s*18px/s);
+  assert.match(css, /@media\s*\(max-width:\s*767px\)\s*\{[\s\S]*?\.t-hero-copy h1\s*\{[^}]*font-size:\s*clamp\(34px,8vw,42px\)/);
+  assert.match(css, /@media\s*\(max-width:\s*767px\)\s*\{[\s\S]*?\.t-section p\s*\{[^}]*font-size:\s*14px/s);
+});
+
+test('sample carousel is in the hero and has selectable subject artwork with slider controls', () => {
+  const html = renderTransparentPage({
+    linksHtml: '<li><a href="/how-to-remove-background/">How to remove a background</a></li>',
+    lastModified: '2026-11-29',
+  });
+  assert.match(html, /class="t-sample-rail"/);
+  assert.match(html, /id="t-sample-track"/);
+  for (const subject of ['people', 'animals', 'cars', 'products', 'graphics']) {
+    assert.ok(html.includes('data-sample-file="' + subject + '"'));
+  }
+  assert.match(html, /data-sample-prev/);
+  assert.match(html, /data-sample-next/);
+  assert.match(editorCore, /const bundledSamples: Record<string,string>/);
+  assert.match(editorCore, /data-sample-file/);
+  assert.match(editorEntry, /sampleTrack\.scrollBy/);
+  assert.match(editorEntry, /prefers-reduced-motion/);
+});
+
+test('desktop simplifies the lower gallery while mobile keeps the original image examples', () => {
+  const html = renderTransparentPage({
+    linksHtml: '<li><a href="/how-to-remove-background/">How to remove a background</a></li>',
+    lastModified: '2026-11-29',
+  });
+  assert.match(html, /class="t-section t-section-wide t-example-gallery"/);
+  assert.match(html, /class="t-examples"/);
+  assert.match(html, /class="t-example-links"/);
+  assert.match(css, /\.t-example-gallery \.t-examples\s*\{display:none\}/);
+  assert.match(css, /\.t-example-gallery \.t-example-links\s*\{[\s\S]*?display:grid/);
+  assert.match(html, /class="t-opaque-example-wrap"/);
+  assert.match(css, /\.t-opaque-example-wrap\s*\{display:none\}/);
 });
