@@ -217,8 +217,8 @@ test('primary GIF loops forever and has no pause control or gallery preference b
 });
 
 test('sample photo uses the lightweight WebP instead of the source PNG',()=>{
- const main=readFileSync(new URL('../src/main.ts',import.meta.url),'utf8');
- assert.match(main,/artwork\/hero-sample\.webp/);
- assert.doesNotMatch(main,/artwork\/hero\.png/);
+ const editor=readFileSync(new URL('../src/editor-core.ts',import.meta.url),'utf8');
+ assert.match(editor,/artwork\/hero-sample\.webp/);
+ assert.doesNotMatch(editor,/artwork\/hero\.png/);
  assert.ok(readFileSync(new URL('../public/artwork/hero-sample.webp',import.meta.url)).length<150000);
 });

@@ -53,6 +53,67 @@ jobs:
           npm run build
           test -f dist/assets/index-BVmXH3Zx.js
           cp -an dist/assets/. "$GITHUB_WORKSPACE/dist/assets/"
+      # The 6dded63 production release renamed the homepage entry to the multi-entry
+      # main/editor-core layout, so cached homepages still reference the previous
+      # index-*.js / index-*.css filenames. Rebuild that exact commit with the same
+      # production build environment and carry its hashed assets into this artifact.
+      - name: Check out the current production release
+        if: github.event.before == '6dded633e6bf14a9ae33aebaab6c69dec4c16b6e'
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: '6dded633e6bf14a9ae33aebaab6c69dec4c16b6e'
+          path: .base-release
+          persist-credentials: false
+      - name: Retain the current production release's hashed assets
+        if: github.event.before == '6dded633e6bf14a9ae33aebaab6c69dec4c16b6e'
+        env: *pages-build-env
+        run: |
+          # Vite can load an ancestor's tsconfig, so rebuild in a separate directory.
+          cp -a .base-release "$RUNNER_TEMP/clearcutt-base-release"
+          cd "$RUNNER_TEMP/clearcutt-base-release"
+          npm ci --ignore-scripts
+          npm run build
+          # The rebuild must be self-consistent: every hashed asset the previous
+          # homepage references — the entry tags in its index.html plus the whole
+          # dynamic chunk graph — has to exist in the rebuilt output.
+          prev_assets=$( { grep -ohE '/assets/[A-Za-z0-9._-]+\.(js|css)' dist/index.html; grep -ohE '\./[A-Za-z0-9._-]+\.js' dist/assets/*.js; } | grep -oE '[A-Za-z0-9._-]+\.(js|css)' | sort -u )
+          test -n "$prev_assets" || { echo "::error::could not extract asset references from the rebuilt 6dded63 release"; exit 1; }
+          missing=0
+          for asset in $prev_assets; do
+            test -f "dist/assets/$asset" || { echo "::error::rebuilt 6dded63 release is missing its own asset $asset"; missing=1; }
+          done
+          test "$missing" -eq 0
+          # Keep the complete previous dist/assets/ output without clobbering the
+          # newly generated assets.
+          cp -an dist/assets/. "$GITHUB_WORKSPACE/dist/assets/"
+          cd "$GITHUB_WORKSPACE"
+          # Deployment-artifact assertion: the previous homepage's exact asset
+          # references stay resolvable alongside the new build.
+          missing=0
+          for asset in $prev_assets; do
+            test -f "dist/assets/$asset" || { echo "::error::deployment artifact lost the previous release asset $asset"; missing=1; }
+          done
+          test "$missing" -eq 0
+          # Ground truth: the homepage served at clearcutt.in right now is what
+          # cached visitors hold, so every hashed asset it references must resolve
+          # in this artifact. Retry briefly; if the site is unreachable the
+          # deterministic rebuild above (same commit, lockfile, node version and
+          # build environment as the original deploy) still guarantees it.
+          live_ok=1
+          for attempt in 1 2 3; do
+            if curl -fsS --max-time 20 https://clearcutt.in/ -o "$RUNNER_TEMP/live-home.html"; then live_ok=0; break; fi
+            sleep 5
+          done
+          if [ "$live_ok" -eq 0 ]; then
+            missing=0
+            for asset in $(grep -oE '/assets/[A-Za-z0-9._-]+\.(js|css)' "$RUNNER_TEMP/live-home.html" | grep -oE '[A-Za-z0-9._-]+\.(js|css)' | sort -u); do
+              test -f "dist/assets/$asset" || { echo "::error::live homepage asset $asset would 404 after this deploy"; missing=1; }
+            done
+            test "$missing" -eq 0
+            echo "Live homepage asset references verified in the deployment artifact."
+          else
+            echo "::warning::could not fetch https://clearcutt.in/ — retention relies on the deterministic rebuild of 6dded63"
+          fi
       - run: npm run verify:dist
       - uses: actions/upload-pages-artifact@7b1f4a764d45c48632c6b24a0339c27f5614fb0b # v4
         with:

@@ -14,7 +14,7 @@ return {
   if(!id.includes('onnxruntime-web'))return;
   return code.replace(/new URL\(["'](ort-wasm[^"']+\.wasm)["'],\s*import\.meta\.url\)/g,(_,file)=>`new URL('${runtimeBase}${file}')`);
  }}],
- build:{target:'es2022'},server:{headers:{'X-Content-Type-Options':'nosniff'},fs:{deny:['.env','.env.*','*.{crt,pem}','**/.git/**','**/functions/**']}},preview:{headers:{'X-Content-Type-Options':'nosniff'}}
+ build:{target:'es2022',rollupOptions:{input:{main:resolve('index.html'),'transparent-editor':resolve('src/transparent-editor.ts')}}},server:{headers:{'X-Content-Type-Options':'nosniff'},fs:{deny:['.env','.env.*','*.{crt,pem}','**/.git/**','**/functions/**']}},preview:{headers:{'X-Content-Type-Options':'nosniff'}}
 };
 });
 

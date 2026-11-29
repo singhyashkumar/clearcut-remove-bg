@@ -1,0 +1,89 @@
+/*
+ * Transparent-background landing page layout (loaded with the shared editor
+ * stylesheet by src/transparent-editor.ts). Extends the static seo.css design
+ * system: white background, green #1d705b accents, Poppins bold headings,
+ * fine grey borders and soft sage surfaces. Desktop-first; overrides the
+ * generic guide shell only through .t- prefixed classes.
+ */
+
+/* Wide desktop header: brand left, navigation right. */
+.t-header{max-width:1440px;margin:auto;padding:0 48px;min-height:88px;display:flex;align-items:center;justify-content:space-between;gap:24px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.t-header .brand{font-family:Poppins,Arial,sans-serif;font-size:26px;font-weight:700;letter-spacing:-1px;color:#454545;text-decoration:none}
+.t-header .brand .brand-icon{color:var(--green)}
+.t-nav{display:flex;align-items:center;gap:26px;flex-wrap:wrap;font-size:14px;font-weight:600}
+.t-nav a{color:#454545;text-decoration:none}
+.t-nav a:hover,.t-nav a:focus-visible{text-decoration:underline;text-underline-offset:4px}
+.t-nav .t-nav-cta{background:var(--green);color:#fff;padding:11px 18px;border-radius:999px;text-decoration:none;font-size:13px;font-weight:700}
+.t-nav .t-nav-cta:hover{background:#155c49;text-decoration:none}
+
+/* Two-column desktop hero: copy left, live editor right. */
+.t-hero{max-width:1280px;margin:0 auto;padding:56px 40px 8px;display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:40px;align-items:start}
+.t-hero-copy .breadcrumb{margin:0 0 18px}
+.t-hero-copy h1{font-size:clamp(34px,3.6vw,52px);line-height:1.12;letter-spacing:-1.6px;margin:0 0 18px;text-wrap:balance}
+.t-hero-copy .t-intro{font-size:17px;line-height:1.65;color:var(--muted);margin:0 0 18px;max-width:56ch}
+.t-benefits{list-style:none;margin:0 0 18px;padding:0;display:grid;gap:8px;font-size:14px;color:#454545}
+.t-benefits li::before{content:'✓';color:var(--green);font-weight:700;padding-right:9px}
+.t-specs{font-size:13px;line-height:1.7;color:var(--muted);margin:0 0 12px;max-width:56ch}
+.t-privacy{font-size:13px;line-height:1.7;color:var(--muted);border-top:1px solid var(--line);padding-top:12px;max-width:56ch}
+
+/* The editor mount. Upload state sits in the hero column; the processing and
+   editing states expand across the full hero width for comfortable canvas use. */
+.t-editor-app{display:flex;flex-direction:column;min-width:0;border:1px solid #dde2d5;border-radius:18px;background:#fff;box-shadow:0 14px 35px #304c3610;overflow:hidden;scroll-margin-top:25px}
+.t-editor-app .upload-panel{flex:1;justify-content:center;min-height:430px}
+.t-editor-app .processing{min-height:430px}
+/* Editor states: while a photo is processing or being edited the workspace
+   needs the whole hero row. The :has() parent selector reacts to the data-mode
+   attribute that src/editor-core.ts maintains on #workspace and collapses the
+   two-column hero to one full-width column, so the canvas and the right-hand
+   editing controls get the full container width. Upload mode keeps the original
+   two-column hero, and returning to upload restores it. Browsers without :has()
+   keep the two-column hero, where the workspace remains usable. Tablet and
+   mobile already collapse to a single column in the breakpoints below. */
+@media(min-width:1024px){
+.t-hero:has(.t-editor-app[data-mode='processing']),.t-hero:has(.t-editor-app[data-mode='editor']){grid-template-columns:minmax(0,1fr)}
+}
+.t-noscript{margin:0;padding:14px 20px;background:#fdf6ec;color:#7a5200;font-size:13px;border-bottom:1px solid #ecd9b0}
+.upload-free{font-size:10px;font-weight:700;letter-spacing:1.6px;color:var(--green)}
+
+/* Content sections keep the guide typography; prose stays at readable widths. */
+.t-main{max-width:1280px}
+.t-section{max-width:820px;margin:44px auto 0;padding:0 32px}
+.t-section p{margin:0 0 12px}
+.t-section ul{margin:12px 0 0}
+.t-section li{margin:8px 0}
+.t-section-wide{max-width:1000px}
+.t-heading{margin:0 0 14px}
+.t-steps{list-style:none;counter-reset:t-step;margin:20px 0 0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.t-steps li{counter-increment:t-step;margin:0;padding:18px;border:1px solid var(--line);border-radius:12px;background:#f6f8f2;font-size:13px;line-height:1.65;color:var(--muted)}
+.t-steps li::before{content:'0' counter(t-step);display:block;font-family:Poppins,Arial,sans-serif;font-weight:700;color:var(--green);font-size:15px;margin-bottom:8px}
+.t-steps li strong{color:#454545}
+.t-examples{list-style:none;margin:20px 0 0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.t-examples figure{margin:0}
+.t-examples img{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:12px;background:#0c0e0d}
+.t-examples figcaption{font-size:13px;line-height:1.6;color:var(--muted);margin-top:8px}
+.t-examples figcaption a{font-weight:700}
+.t-demo{margin:20px 0 0}
+.t-cta-final{max-width:820px;margin:52px auto 0;padding:36px 32px;border:1px solid var(--line);border-radius:18px;background:#f4f8f6;text-align:center}
+.t-cta-final h2{margin:0 0 8px}
+.t-cta-final p{margin:0 0 4px;color:var(--muted)}
+.t-footer{max-width:1440px;margin:auto;border-top:1px solid var(--line);margin-top:56px;padding:32px 48px 40px;display:flex;gap:24px;flex-wrap:wrap;align-items:center;font-size:13px}
+.t-footer a{color:var(--green);text-decoration:none}
+.t-footer a:hover{text-decoration:underline}
+
+/* Tablet: stack the hero, widen steps/examples to two columns. */
+@media(max-width:1023px){
+ .t-hero{grid-template-columns:1fr;gap:30px;padding:44px 32px 8px}
+ .t-editor-app[data-mode='upload']{order:-1}
+ .t-steps{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .t-examples{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+/* Mobile: single column everywhere; nothing overflows. */
+@media(max-width:767px){
+ .t-header{padding:16px 24px;min-height:0}
+ .t-hero{padding:32px 24px 8px;gap:24px}
+ .t-section{padding:0 24px;margin-top:36px}
+ .t-steps,.t-examples{grid-template-columns:1fr}
+ .t-cta-final{margin:44px 24px 0;padding:28px 22px}
+ .t-footer{padding:28px 24px 34px;margin-top:44px}
+ .t-nav{gap:14px 18px;font-size:13px}
+}
