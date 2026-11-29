@@ -755,7 +755,7 @@
     margin-top:26px;
   }
   .t-example-link span,.t-example-link strong{font-size:15px}
-  .t-section:has(.guide-visual--opaque-example){display:none}
+  .t-opaque-example-wrap{display:none}
   .faq{max-width:960px;margin:88px auto}
   .faq h2{font-size:38px;line-height:1.2}
   .faq h3{font-size:18px;line-height:1.5}
