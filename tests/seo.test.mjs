@@ -268,6 +268,45 @@ test('the transparent landing page mounts the shared editor with upload, process
  assert.match(html,/href="\/assets\/transparent-editor\.css"/);
  assert.match(html,/<script type="module" src="\/assets\/transparent-editor\.js"><\/script>/);
 });
+test('the transparent hero gives the workspace the full row while processing or editing',()=>{
+ const css=readFileSync(new URL('../src/transparent.css',import.meta.url),'utf8');
+ const core=readFileSync(new URL('../src/editor-core.ts',import.meta.url),'utf8');
+ // editor-core drives the state: it must keep switching data-mode between the
+ // three values the layout reacts to.
+ for(const mode of ["'upload'","'processing'","'editor'"])
+  assert.ok(core.includes(`panels(${mode})`),`editor-core must set data-mode ${mode} via panels()`);
+ // The old rule set grid-column on children of the flex container, which can
+ // never widen the parent hero column; it must stay gone.
+ assert.equal(css.includes(".t-editor-app[data-mode='processing'] .processing"),false,'the ineffective grid-column rule must not return');
+ assert.equal(css.includes(".t-editor-app[data-mode='editor'] .editor"),false,'the ineffective grid-column rule must not return');
+ // Upload state keeps the original two-column desktop hero.
+ assert.match(css,/\.t-hero\{[^}]*grid-template-columns:minmax\(0,5fr\) minmax\(0,6fr\)/,'the upload hero must stay two-column on desktop');
+ // The active states are handled on the PARENT (.t-hero) inside the desktop
+ // breakpoint only, so tablet and mobile keep their single-column behaviour.
+ const desktop=css.match(/@media\(min-width:1024px\)\{([\s\S]*?)\n\}/)?.[1];
+ assert.ok(desktop,'the state-dependent rules must live in a min-width:1024px block');
+ assert.match(desktop,/\.t-hero:has\(\.t-editor-app\[data-mode='processing'\]\)/,'processing must collapse the hero to one column via the parent selector');
+ assert.match(desktop,/\.t-hero:has\(\.t-editor-app\[data-mode='editor'\]\)/,'editing must collapse the hero to one column via the parent selector');
+ assert.match(desktop,/grid-template-columns:minmax\(0,1fr\)/,'the workspace must span the full hero row');
+ // Strip comments so prose mentions of :has() don't count as selectors.
+ const cssCode=css.replace(/\/\*[\s\S]*?\*\//g,'');
+ assert.equal((cssCode.match(/:has\(/g)||[]).length,2,'the parent selector must cover exactly the two active states');
+ // Tablet/mobile single-column behaviour is untouched.
+ assert.match(css,/\.t-hero\{grid-template-columns:1fr/,'the tablet breakpoint must keep its single-column hero');
+});
+test('the transparent page discloses the 512px internal mask resolution',()=>{
+ const html=renderPage(pages.find(page=>page.slug==='transparent-background'));
+ assert.match(html,/Clearcutt’s AI models generate the subject mask at an internal resolution of 512 pixels/,'the 512px mask disclosure must exist');
+ assert.match(html,/The exported PNG can retain your original image dimensions, but very fine details may still need correction with the Erase and Restore brushes/,'the disclosure must separate export size from segmentation detail');
+ // It belongs to the model explanation and limits section, not a hidden footer.
+ const why=html.match(/aria-labelledby="t-why-heading"([\s\S]*?)<\/section>/)?.[1];
+ assert.ok(why,'the why/limits section must exist');
+ assert.match(why,/internal resolution of 512 pixels/,'the disclosure must sit inside the model explanation and limits section');
+ const llms=readFileSync(new URL('../public/llms.txt',import.meta.url),'utf8');
+ const entry=llms.split('\n').find(line=>line.includes('/transparent-background/'));
+ assert.ok(entry,'llms.txt must keep the transparent page entry');
+ assert.match(entry,/512 pixels/,'llms.txt must carry the 512px mask-resolution limitation');
+});
 test('the shared editor loads its model only when processing starts',()=>{
  const editorCore=readFileSync(new URL('../src/editor-core.ts',import.meta.url),'utf8');
  const entry=readFileSync(new URL('../src/transparent-editor.ts',import.meta.url),'utf8');
@@ -876,4 +915,24 @@ test('legacy pages render byte-identical apart from the shared guide navigation 
   assert.equal(listed.length,pages.length,`${p.slug} guide navigation must list every generated page`);
   for(const target of pages)assert.ok(listed.includes(target.slug),`${p.slug} navigation must link ${target.slug}`);
  }
+});
+test('the Pages workflow retains the current production release assets for cached homepages',()=>{
+ const workflow=readFileSync(new URL('../.github/workflows/pages.yml',import.meta.url),'utf8');
+ // The multi-entry rebuild renamed the homepage bundles (index-*.js became
+ // main/editor-core chunks), so the release this change branches from must be
+ // rebuilt on merge and its hashed assets carried into the new artifact.
+ assert.match(workflow,/ref: '6dded633e6bf14a9ae33aebaab6c69dec4c16b6e'/,'the production base commit must be checked out for retention');
+ assert.match(workflow,/github\.event\.before == '6dded633e6bf14a9ae33aebaab6c69dec4c16b6e'/,'retention must trigger when the previous main head is the base release');
+ // The rebuild must use the same production build environment as the deploy.
+ const envAnchors=workflow.match(/env: \*pages-build-env/g)||[];
+ assert.ok(envAnchors.length>=2,'both retention rebuilds must reuse the production build environment');
+ // Assets are retained without clobbering the new build and verified against
+ // both the rebuild itself and the deployment artifact, plus the live homepage.
+ assert.match(workflow,/cp -an dist\/assets\/\. "\$GITHUB_WORKSPACE\/dist\/assets\/"/,'retention must copy without clobbering');
+ assert.match(workflow,/deployment artifact lost the previous release asset/,'the artifact must be asserted to keep every previous asset');
+ assert.match(workflow,/would 404 after this deploy/,'the live homepage references must be asserted against the artifact');
+ // The earlier-release retention behaviour stays untouched.
+ assert.match(workflow,/17657adc4325ebd94bd5e0be2485b33467e85383/);
+ assert.match(workflow,/c10c36bd6f4dcc23f9e49809ae53d3dc21a33f04/);
+ assert.match(workflow,/test -f dist\/assets\/index-BVmXH3Zx\.js/);
 });

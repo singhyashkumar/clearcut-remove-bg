@@ -30,8 +30,18 @@
    editing states expand across the full hero width for comfortable canvas use. */
 .t-editor-app{display:flex;flex-direction:column;min-width:0;border:1px solid #dde2d5;border-radius:18px;background:#fff;box-shadow:0 14px 35px #304c3610;overflow:hidden;scroll-margin-top:25px}
 .t-editor-app .upload-panel{flex:1;justify-content:center;min-height:430px}
-.t-editor-app[data-mode='processing'] .processing,.t-editor-app[data-mode='editor'] .editor{grid-column:auto}
 .t-editor-app .processing{min-height:430px}
+/* Editor states: while a photo is processing or being edited the workspace
+   needs the whole hero row. The :has() parent selector reacts to the data-mode
+   attribute that src/editor-core.ts maintains on #workspace and collapses the
+   two-column hero to one full-width column, so the canvas and the right-hand
+   editing controls get the full container width. Upload mode keeps the original
+   two-column hero, and returning to upload restores it. Browsers without :has()
+   keep the two-column hero, where the workspace remains usable. Tablet and
+   mobile already collapse to a single column in the breakpoints below. */
+@media(min-width:1024px){
+.t-hero:has(.t-editor-app[data-mode='processing']),.t-hero:has(.t-editor-app[data-mode='editor']){grid-template-columns:minmax(0,1fr)}
+}
 .t-noscript{margin:0;padding:14px 20px;background:#fdf6ec;color:#7a5200;font-size:13px;border-bottom:1px solid #ecd9b0}
 .upload-free{font-size:10px;font-weight:700;letter-spacing:1.6px;color:var(--green)}
 
