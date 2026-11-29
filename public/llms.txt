@@ -12,7 +12,7 @@ Clearcutt is a free browser-based image background remover at https://clearcutt.
 ## Guides
 
 - [How to remove an image background](https://clearcutt.in/how-to-remove-background/)
-- [Transparent background PNG](https://clearcutt.in/transparent-background/)
+- [Free transparent background maker](https://clearcutt.in/transparent-background/): the Clearcutt editor runs directly on this page — upload JPG, PNG or WebP, remove the background on your device, refine with Erase and Restore, and download a transparent PNG (or an opaque JPG) without a watermark.
 - [Product photo backgrounds](https://clearcutt.in/remove-background-products/)
 - [Portrait backgrounds](https://clearcutt.in/remove-background-portraits/)
 - [Animal and pet backgrounds](https://clearcutt.in/remove-background-animals/)

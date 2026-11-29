@@ -8,7 +8,7 @@ const expectedFaqs = slug => (slug === 'remove-background-cars' ? 7 : 5);
 test('search pages have unique canonical URLs, crawlable content and matching sitemap entries',()=>{
  assert.equal(new Set(pages.map(p=>p.slug)).size,pages.length);
  assert.equal(new Set(pages.map(p=>p.title)).size,pages.length);
- for(const p of pages){const html=renderPage(p);assert.ok(html.includes(`rel="canonical" href="https://clearcutt.in/${p.slug}/"`));assert.ok(sitemap.includes(`https://clearcutt.in/${p.slug}/`));assert.equal((html.match(/<h1>/g)||[]).length,1);assert.ok(p.sections.length>=3);const data=JSON.parse(html.match(/application\/ld\+json">(.*?)<\/script>/s)[1]);assert.equal(data.url,`https://clearcutt.in/${p.slug}/`);assert.equal(data.breadcrumb.itemListElement[1].item,data.url);}
+ for(const p of pages){const html=renderPage(p);assert.ok(html.includes(`rel="canonical" href="https://clearcutt.in/${p.slug}/"`));assert.ok(sitemap.includes(`https://clearcutt.in/${p.slug}/`));assert.equal((html.match(/<h1[\s>]/g)||[]).length,1);assert.ok(p.sections.length>=3);const data=JSON.parse(html.match(/application\/ld\+json">(.*?)<\/script>/s)[1]);assert.equal(data.url,`https://clearcutt.in/${p.slug}/`);assert.equal(data.breadcrumb.itemListElement[1].item,data.url);}
  assert.match(robots,/User-agent: \*\nAllow: \/\n/);assert.match(robots,/Sitemap: https:\/\/clearcutt.in\/sitemap.xml/);
 });
 test('home SEO exposes linked guides, instant reviews and complete honest social metadata',()=>{
@@ -234,11 +234,10 @@ test('legacy pages without optional fields render no optional markup and keep ti
   assert.equal(html.match(/<html lang="([^"]*)"/)[1],'en',`${p.slug} must default to lang en`);
  }
 });
-test('the transparent PNG guide targets the tool query and both guides keep their visuals',()=>{
+test('the transparent landing page targets the tool query and keeps its comparison visual',()=>{
  const html=renderPage(pages.find(page=>page.slug==='transparent-background'));
  assert.match(html,/<title>Free Transparent Background Maker \| Clearcutt<\/title>/);
- assert.match(html,/<h1>Make a Transparent PNG for Free<\/h1>/);
- assert.match(html,/<h2>How to make a transparent background PNG<\/h2><p><a href="\/#workspace">/);
+ assert.match(html,/<h1 id="t-hero-heading">Free Transparent Background Maker<\/h1>/);
  assert.match(html,/class="guide-comparison guide-comparison--transparency"/);
  assert.match(html,/href="\/seo\.css\?v=[a-f0-9]{12}"/);
  assert.match(html,/<source media="\(max-width: 767px\)" srcset="\/artwork\/guides\/transparency-960\.webp">/);
@@ -246,6 +245,49 @@ test('the transparent PNG guide targets the tool query and both guides keep thei
  assert.doesNotMatch(car,/guide-comparison--cars/,'the car guide no longer uses the generic illustrated comparison');
  assert.doesNotMatch(car,/cars-960\.webp/,'the old illustrated comparison must not be referenced');
  assert.match(car,/href="\/seo\.css\?v=[a-f0-9]{12}"/);
+});
+test('the transparent landing page mounts the shared editor with upload, processing and editing panels',()=>{
+ const html=renderPage(pages.find(page=>page.slug==='transparent-background'));
+ // Static markup carries the complete editor app with the same element IDs the
+ // homepage uses, so src/editor-core.ts drives both without redirection.
+ for(const id of ['workspace','upload-panel','upload','file','sample','quality','processing','status','progress','cancel','editor','reset','canvas-wrap','canvas','original','result-view','original-view','dimensions','bg-file','color','move','erase','restore','brush','brush-value','undo','reset-mask','crop','download','download-jpg','jpg-max-kb','jpg-width','jpg-height','edit-status','error']){
+  assert.ok(html.includes(`id="${id}"`),`the transparent page editor must expose #${id}`);
+ }
+ const ids=[...html.matchAll(/id="([^"]+)"/g)].map(m=>m[1]);
+ assert.equal(new Set(ids).size,ids.length,'every id on the transparent page must be unique');
+ assert.match(html,/<button class="primary" id="upload">Upload Image/,'the upload action must be visible in the static HTML');
+ assert.match(html,/<noscript><p class="t-noscript">/,'a no-JavaScript explanation must be present');
+ assert.match(html,/Standard \· original model \(98 MB\)<\/option>/,'Standard must stay the default model');
+ assert.match(html,/Detailed \· larger model<\/option>/,'Detailed must stay selectable');
+ assert.match(html,/about 98 MB Standard or 473 MB Detailed/,'model download sizes must be explained');
+ // Transparent PNG export is the primary action; JPG stays secondary.
+ assert.ok(html.indexOf('id="download"')<html.indexOf('id="download-jpg"'),'PNG download must come first');
+ assert.match(html,/<button class="primary" id="download">Download PNG/,'PNG export must be the primary action');
+ assert.match(html,/<button class="secondary jpg-download" id="download-jpg">Download JPG/,'JPG export must stay secondary');
+ // Progressive enhancement: stable bundle placeholders, hashed at build time.
+ assert.match(html,/href="\/assets\/transparent-editor\.css"/);
+ assert.match(html,/<script type="module" src="\/assets\/transparent-editor\.js"><\/script>/);
+});
+test('the shared editor loads its model only when processing starts',()=>{
+ const editorCore=readFileSync(new URL('../src/editor-core.ts',import.meta.url),'utf8');
+ const entry=readFileSync(new URL('../src/transparent-editor.ts',import.meta.url),'utf8');
+ const main=readFileSync(new URL('../src/main.ts',import.meta.url),'utf8');
+ // The engine is referenced exclusively through a dynamic import inside
+ // processFile: opening a page never downloads a model or the runtime.
+ assert.match(editorCore,/await import\('\.\.\/vendor\/bg0\/index\.ts'\)/);
+ for(const [name,source] of [['editor-core',editorCore],['transparent-editor',entry],['main',main]])
+  assert.doesNotMatch(source,/from ['"]\.\.\/vendor\/|from ['"]\.\/vendor\/|from ['"]vendor\//,`${name} must not statically import the inference engine`);
+ for(const source of [entry,main])assert.equal(source.includes('vendor/bg0'),false,'entry points must not reference the engine directly');
+ // The dedicated page entry must not pull in homepage-only features: check
+ // actual import statements, not prose comments that mention the modules.
+ for(const module of ['membership','firebase-auth','security-report','reviews'])
+  assert.doesNotMatch(entry,new RegExp(`from ['"]\\./${module}\\.ts['"]`),`the transparent entry must not import ${module}`);
+ assert.doesNotMatch(entry,/import ['"]\.\/(landing|style)\.css['"]/,'the transparent entry must not load the homepage stylesheets');
+});
+test('the transparent route renders through the dedicated renderer alone',()=>{
+ const p=pages.find(page=>page.slug==='transparent-background');
+ const linksHtml=pages.map(x=>`<li><a href="https://clearcutt.in/${x.slug}/">${x.title.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;')}</a></li>`).join('');
+ assert.equal(renderPage(p),renderTransparentPage({linksHtml,lastModified:p.lastModified}),'the shared renderer must delegate byte-for-byte to the dedicated landing renderer');
 });
 test('the car guide renders the five supplied example images with responsive sources, dimensions and captions',()=>{
  const html=renderPage(pages.find(page=>page.slug==='remove-background-cars'));
@@ -382,9 +424,9 @@ test('the car example assets ship in the repository and stay inside their photog
 });
 test('guide pages render responsive lightweight visuals while policy pages stay media-free',()=>{
  // The car guide is covered by the dedicated gallery tests below; the transparent
- // guide's comparison plus the supplementary opaque-example figure are covered by
- // the dedicated tests below as well.
- const visualSlugs=['how-to-remove-background','remove-background-products','remove-background-portraits','remove-background-animals','transparent-background','photo-ka-background-kaise-hataye','passport-exam-form-white-background','amazon-flipkart-meesho-product-white-background','remove-background-from-signature-png'];
+ // landing page places its comparison well below the fold, so it lazy-loads
+ // instead of competing for priority (asserted separately after this loop).
+ const visualSlugs=['how-to-remove-background','remove-background-products','remove-background-portraits','remove-background-animals','photo-ka-background-kaise-hataye','passport-exam-form-white-background','amazon-flipkart-meesho-product-white-background','remove-background-from-signature-png'];
  for(const slug of visualSlugs){
   const html=renderPage(pages.find(page=>page.slug===slug));
   const figure=html.match(/<figure class="guide-visual">([\s\S]*?)<\/figure>/)?.[1];
@@ -394,6 +436,13 @@ test('guide pages render responsive lightweight visuals while policy pages stay 
   assert.match(figure,/fetchpriority="high"/,`${slug} visual should be prioritized without JavaScript`);
   assert.match(figure,/<figcaption>[^<]+<\/figcaption>/,`${slug} visual needs an honest caption`);
  }
+ const transparentVisual=renderPage(pages.find(page=>page.slug==='transparent-background')).match(/<figure class="guide-visual">([\s\S]*?)<\/figure>/)?.[1];
+ assert.ok(transparentVisual,'the transparent landing page must render one guide visual');
+ assert.match(transparentVisual,/srcset="\/artwork\/guides\/transparency-480\.webp 480w, \/artwork\/guides\/transparency-960\.webp 960w"/,'the transparent comparison must offer 480px and 960px WebP variants');
+ assert.match(transparentVisual,/width="960" height="600"/,'the transparent comparison must reserve the visual dimensions');
+ assert.match(transparentVisual,/loading="lazy"/,'the below-fold comparison must lazy-load instead of claiming LCP priority');
+ assert.doesNotMatch(transparentVisual,/fetchpriority/,'the below-fold comparison must not set fetchpriority');
+ assert.match(transparentVisual,/<figcaption>[^<]+<\/figcaption>/,'the transparent comparison needs an honest caption');
  for(const slug of ['about','privacy','contact'])assert.equal(renderPage(pages.find(page=>page.slug===slug)).includes('guide-visual'),false,`${slug} must stay media-free`);
  const tutorial=renderPage(pages.find(page=>page.slug==='how-to-remove-background'));
  assert.match(tutorial,/<details class="guide-demo">/, 'the main guide must include the optional walkthrough');
@@ -472,7 +521,7 @@ test('evidence images reject invalid definitions instead of rendering broken mar
  assert.ok(valid.includes('width="1" height="1"'),'minimal valid image renders');
 });
 test('generated page CSP allows the Cloudflare beacon and same-origin RUM while keeping restrictive defaults',()=>{
- for(const p of pages){
+ for(const p of pages.filter(page=>page.slug!=='transparent-background')){
   const html=renderPage(p);
   const csp=html.match(/http-equiv="Content-Security-Policy" content="([^"]*)"/)[1];
   assert.match(csp,/^default-src 'none'/,'CSP must keep default-src none');
@@ -493,6 +542,27 @@ test('generated page CSP allows the Cloudflare beacon and same-origin RUM while 
   const external=[...new Set([...csp.matchAll(/https?:\/\/[^\s;]+/g)].map(m=>m[0]))];
   assert.deepEqual(external,['https://static.cloudflareinsights.com'],'CSP must open no external source other than the Cloudflare beacon host');
  }
+});
+test('the transparent landing page CSP scopes the on-device inference runtime without weakening defaults',()=>{
+ const html=renderPage(pages.find(page=>page.slug==='transparent-background'));
+ const csp=html.match(/http-equiv="Content-Security-Policy" content="([^"]*)"/)[1];
+ assert.match(csp,/^default-src 'self'/,'the interactive page must keep a same-origin default-src');
+ const directive=name=>csp.match(new RegExp(`${name} ([^;]*)`))[1].trim().split(/\s+/);
+ const scriptSources=directive('script-src');
+ for(const source of ["'self'","'wasm-unsafe-eval'",'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.0-dev.20260914-8d85527a0/dist/','https://static.cloudflareinsights.com'])
+  assert.ok(scriptSources.includes(source),`transparent script-src must allow ${source}`);
+ assert.equal(scriptSources.some(s=>s==='*'||/^https?:$/.test(s)||s.startsWith('*.')),false,'script-src must not gain a broad wildcard');
+ const connectSources=directive('connect-src');
+ for(const source of ["'self'",'blob:','https://huggingface.co','https://*.huggingface.co','https://*.hf.co','https://cdn.jsdelivr.net'])
+  assert.ok(connectSources.includes(source),`transparent connect-src must allow ${source} for model downloads`);
+ for(const source of ['https://api.razorpay.com','https://identitytoolkit.googleapis.com','https://securetoken.googleapis.com'])
+  assert.equal(connectSources.includes(source),false,'the transparent page must not open payment or authentication endpoints');
+ assert.deepEqual(directive('worker-src'),["'self'",'blob:'],'the inference runtime workers must be scoped to self and blob');
+ assert.ok(csp.includes("img-src 'self' blob: data:"),'in-memory previews need blob image sources');
+ for(const directiveName of ['object-src','base-uri','form-action'])
+  assert.ok(csp.includes(`${directiveName} 'none'`),`${directiveName} must stay closed`);
+ assert.equal(csp.includes("'unsafe-inline'"),false,'no inline sources');
+ assert.equal(csp.includes("'unsafe-eval'"),false,'only the narrow wasm-unsafe-eval is allowed, never unsafe-eval');
 });
 test('homepage CSP allows the Cloudflare beacon while keeping every existing script, connect and framing source',()=>{
  const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
@@ -540,16 +610,16 @@ test('sitemap publishes one accurate ISO 8601 lastmod for every canonical URL',(
  assert.equal(byPath.get('/remove-background-animals'),'2026-11-14');
  assert.equal(byPath.get('/remove-background-cars'),'2026-11-27T16:36:00Z','the car guide lastmod must be the one-image-per-row gallery redesign instant');
  assert.equal(byPath.get('/photo-ka-background-kaise-hataye'),'2026-11-25T04:22:00Z','the Hinglish guide was content-corrected on 25 November 2026');
- assert.equal(byPath.get('/transparent-background'),'2026-11-27T15:32:00Z','the transparent guide keeps the 27 November 2026 opaque-example instant — the redesign touched only the car page');
+ assert.equal(byPath.get('/transparent-background'),'2026-11-29T14:47:00Z','the transparent page lastmod must be the 29 November 2026 landing-page upgrade instant');
  assert.equal(byPath.get('/photo-background-hindi'),'2026-11-25T04:22:00Z','the Hindi guide was content-corrected on 25 November 2026');
  assert.equal(byPath.get('/contact'),'2026-11-13');
  // Page metadata dates also reflect actual content updates.
- const expectedDates={'remove-background-products':'2026-11-20','remove-background-portraits':'2026-11-20','privacy':'2026-11-20','passport-exam-form-white-background':'2026-11-20','amazon-flipkart-meesho-product-white-background':'2026-11-20','remove-background-from-signature-png':'2026-11-20','remove-bg-shutting-down':'2026-11-20','about':'2026-11-22','transparent-background':'2026-11-27','photo-background-hindi':'2026-11-25','photo-ka-background-kaise-hataye':'2026-11-25','remove-background-cars':'2026-11-27','contact':'2026-11-13'};
+ const expectedDates={'remove-background-products':'2026-11-20','remove-background-portraits':'2026-11-20','privacy':'2026-11-20','passport-exam-form-white-background':'2026-11-20','amazon-flipkart-meesho-product-white-background':'2026-11-20','remove-background-from-signature-png':'2026-11-20','remove-bg-shutting-down':'2026-11-20','about':'2026-11-22','transparent-background':'2026-11-29','photo-background-hindi':'2026-11-25','photo-ka-background-kaise-hataye':'2026-11-25','remove-background-cars':'2026-11-27','contact':'2026-11-13'};
  for(const [slug,date] of Object.entries(expectedDates))assert.equal(pages.find(p=>p.slug===slug).lastModified,date,`${slug} page lastModified must reflect its actual content update`);
  // The Hindi guide keeps its original publication date.
  assert.equal(pages.find(p=>p.slug==='photo-background-hindi').datePublished,'2026-11-20');
  // No entry may carry a build-time or future timestamp.
- for(const [,loc,lastmod] of entries)assert.ok(lastmod.slice(0,10)<='2026-11-27',`lastmod ${lastmod} for ${loc} must not be a build or future timestamp`);
+ for(const [,loc,lastmod] of entries)assert.ok(lastmod.slice(0,10)<='2026-11-29',`lastmod ${lastmod} for ${loc} must not be a build or future timestamp`);
 });
 test('sitemap URLs stay canonical and complete',()=>{
  const locs=[...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(match=>match[1]);

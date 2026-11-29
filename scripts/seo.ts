@@ -30,13 +30,12 @@ type Page = PageFields & (
 );
 type GuideMedia = { name: string; width: number; height: number; alt: string; caption: string; afterFirstSection?: boolean };
 
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { carPage } from './content/car-page.ts';
 import { transparentPage } from './content/transparent-page.ts';
 import { renderTransparentPage } from './content/transparent-renderer.ts';
-import { renderGuideComparison } from './content/guide-comparison.ts';
-import { renderCarGallery, renderOpaqueExampleSection, carPrimaryImage } from './content/car-examples.ts';
+import { renderCarGallery, carPrimaryImage } from './content/car-examples.ts';
 import { comparisonStylesheet } from './content/guide-styles.ts';
 import { hindiDescription, hindiFaqs, hindiSections, hindiSlug, hindiTitle, hinglishSlug } from './content/hindi-page.ts';
 const site = 'https://clearcutt.in/';
@@ -67,6 +66,10 @@ const visualUpdateInstant = '2026-11-27T15:32:00Z';
 // full-width image per row; only the car page changed, so its date-only
 // lastModified stays 2026-11-27 while its sitemap instant is pinned below.
 const galleryRedesignInstant = '2026-11-27T16:36:00Z';
+// 29 November 2026 transparent-page upgrade: the route became a transactional
+// landing page with the shared editor mounted on it (commit instant pinned in
+// the sitemap below).
+const transparentUpgradeInstant = '2026-11-29T14:47:00Z';
 const pageDates: Record<string, string> = {
  'remove-background-products': contentUpdateDate,
  'remove-background-portraits': contentUpdateDate,
@@ -74,7 +77,7 @@ const pageDates: Record<string, string> = {
  privacy: contentUpdateDate,
  contact: '2026-11-13',
  'remove-background-cars': visualUpdateDate,
- 'transparent-background': visualUpdateDate,
+ 'transparent-background': '2026-11-29',
 };
 const policySlugs = new Set(['about', 'privacy', 'contact']);
 const socialImage = `${site}artwork/clearcut-social-card.png`;
@@ -256,7 +259,6 @@ const guideMedia: Record<string, GuideMedia> = {
  'remove-background-from-signature-png':{name:'signature',width:960,height:600,alt:'Demonstration sheet marked SAMPLE with a reminder that ink-only transparency is not guaranteed',caption:'Controlled demonstration, not a real signature or model-output claim. Inspect the exported PNG on a dark background.'}
 };
 const renderGuideVisual=(p: Page)=>{
- if(p.slug==='transparent-background')return renderGuideComparison('transparency');
  if(p.slug==='remove-background-cars')return renderCarGallery();
  const media=guideMedia[p.slug];
  if(!media)return '';
@@ -296,6 +298,9 @@ const evidenceImage=(image: EvidenceImage)=>{
  return {html:`<img src="${escape(image.src)}" alt="${escape(image.alt)}" loading="lazy" decoding="async" width="${image.width}" height="${image.height}"${srcset}${sizes}>`};
 };
 function renderPageBase(p: Page) {
+ // The transparent page has its own dedicated renderer; the generic shell must
+ // never render it (scripts/seo.ts delegates before reaching this point).
+ if(p.slug==='transparent-background')throw new Error('transparent-background must render through renderTransparentPage');
  const url=`${site}${p.slug}/`;
  const pageTitle=p.metaTitle||p.title;
  const data: Record<string, unknown> = {'@context':'https://schema.org','@type':p.article?'Article':'WebPage',name:p.title,description:p.description,url,isPartOf:{'@id':`${site}#website`},breadcrumb:{'@type':'BreadcrumbList',itemListElement:[{'@type':'ListItem',position:1,name:'Clearcutt Remove BG',item:site},{'@type':'ListItem',position:2,name:p.title,item:url}]}};
@@ -318,18 +323,17 @@ function renderPageBase(p: Page) {
  const visualBeforeSections=guideMedia[p.slug]?.afterFirstSection?'':visual;
  const insertAfterFirstSection=(body: string)=>guideMedia[p.slug]?.afterFirstSection?body.replace('</section>',`</section>${visual}`):body;
  const legacyBody=p.india?'':insertAfterFirstSection(p.sections.map(([h,t])=>`<section${p.slug==='about'&&h==='Editorial standards'?' id="editorial-standards"':''}><h2>${escape(h)}</h2><p>${md(t)}</p>${figures}${tables}</section>`).join(''));
- // The transparent guide gains the supplementary opaque-JPEG comparison after the
- // "Why PNG and not JPG" section; the typed renderer performs the same insertion.
- const legacyBodyWithSupplement=p.slug==='transparent-background'
-  ?legacyBody.replace('<section><h2>Graphics and logos</h2>',`${renderOpaqueExampleSection()}<section><h2>Graphics and logos</h2>`)
-  :legacyBody;
  const indiaBody=p.india?insertAfterFirstSection(p.indiaBody):'';
- const contentBody=p.india?`${indiaBody}<p class="editorial-note">Editorially checked on ${p.editorialDate}. Product behaviour can change; this guide is reviewed against the current editor and the official sources listed on this page.</p><p><a class="cta" href="/#workspace">${escape(p.indiaCta)} →</a></p>`:`${legacyBodyWithSupplement}${renderWorkflowDemo(p)}`;
+ const contentBody=p.india?`${indiaBody}<p class="editorial-note">Editorially checked on ${p.editorialDate}. Product behaviour can change; this guide is reviewed against the current editor and the official sources listed on this page.</p><p><a class="cta" href="/#workspace">${escape(p.indiaCta)} →</a></p>`:`${legacyBody}${renderWorkflowDemo(p)}`;
  const pageMeta=p.isGuide?`<p class="page-meta">Maintained by <a href="/about/#editorial-standards">Clearcutt</a> · Last updated <time datetime="${p.lastModified}">${new Date(`${p.lastModified}T00:00:00Z`).toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'})}</time></p>`:'';
  return `<!doctype html><html lang="${p.lang||'en'}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escape(pageTitle)} | Clearcutt</title><meta name="description" content="${escape(p.description)}"><meta name="robots" content="index,follow,max-image-preview:large"><meta name="referrer" content="no-referrer"><meta property="og:site_name" content="Clearcutt Remove BG"><meta property="og:title" content="${escape(pageTitle)} | Clearcutt"><meta property="og:description" content="${escape(p.description)}"><meta property="og:type" content="website"><meta property="og:url" content="${url}"><meta property="og:image" content="${pageSocial.image}"><meta property="og:image:width" content="${pageSocial.width}"><meta property="og:image:height" content="${pageSocial.height}"><meta property="og:image:alt" content="${escape(pageSocial.alt)}"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${escape(pageTitle)} | Clearcutt"><meta name="twitter:description" content="${escape(p.description)}"><meta name="twitter:image" content="${pageSocial.image}"><meta name="twitter:image:alt" content="${escape(pageSocial.alt)}"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; font-src 'self'; img-src 'self' data:; script-src https://static.cloudflareinsights.com; connect-src 'self'; base-uri 'none'; object-src 'none'; form-action 'none'"><link rel="canonical" href="${url}"><link rel="stylesheet" href="/seo.css"><script type="application/ld+json">${JSON.stringify(data)}</script></head><body><a class="skip" href="#content">Skip to content</a><header><a class="brand" href="/">◩ clearcutt.</a><nav aria-label="Main"><a href="/#workspace">Remove background</a><a href="/how-to-remove-background/">How to use</a><a href="/#plans">Pricing</a></nav></header><main id="content"><p class="breadcrumb"><a href="/">Home</a><span aria-hidden="true"> / </span>${escape(p.title)}</p><h1>${escape(p.h1||p.title)}</h1><p class="lead">${p.india?p.lead:escape(p.description)}</p>${pageMeta}${visualBeforeSections}${contentBody}${p.faqs.length?`<section class="faq" aria-labelledby="faq-heading"><h2 id="faq-heading">Frequently asked questions</h2>${p.faqs.map(([q,a])=>`<h3>${escape(q)}</h3><p>${p.india?mdProse(a):md(a)}</p>`).join('')}</section>`:''}<p><a class="cta" href="/#workspace">Open the free background remover →</a></p>${p.slug==='contact'?'<p><a href="mailto:yxsingh2@gmail.com?subject=Clearcutt%20feedback">Send private feedback</a> · <a href="https://github.com/singhyashkumar/clearcut-remove-bg/issues">Open the public issue tracker</a></p>':''}<aside aria-label="Related guides"><h2>Explore Clearcutt</h2><ul>${links()}</ul></aside></main><footer><a href="/about/">About</a><a href="/privacy/">Privacy</a><a href="/contact/">Contact</a><a href="/THIRD_PARTY_NOTICES.md">Open-source notices</a></footer></body></html>`;
 }
 export function renderPage(p: Page) {
- const stylesheet = ['transparent-background','remove-background-cars'].includes(p.slug) ? comparisonStylesheet : '/seo.css';
+ // Consolidated renderer ownership: the transparent landing page is produced
+ // exclusively by renderTransparentPage (byte-parity duplication deliberately
+ // removed; tests/seo.test.mjs now asserts the page's SEO structure directly).
+ if(p.slug==='transparent-background')return renderTransparentPage({linksHtml:links(),lastModified:p.lastModified});
+ const stylesheet = ['remove-background-cars'].includes(p.slug) ? comparisonStylesheet : '/seo.css';
  const sharedHtml=protectEmails(renderPageBase(p))
   .replace('property="og:site_name" content="Clearcutt Remove BG"','property="og:site_name" content="Clearcutt"')
   .replace('<link rel="stylesheet" href="/seo.css">',`${faviconLinks}<link rel="stylesheet" href="${stylesheet}">`);
@@ -359,14 +363,7 @@ export function renderPage(p: Page) {
    .replace('>Open-source notices<','>ओपन सोर्स नोटिस<');
   return html;
  }
- if(p.slug!=='transparent-background')return sharedHtml;
- const typedHtml=renderTransparentPage({linksHtml:links(),lastModified:p.lastModified});
- if(typedHtml!==sharedHtml){
-  let mismatch=0;
-  while(mismatch<typedHtml.length&&mismatch<sharedHtml.length&&typedHtml[mismatch]===sharedHtml[mismatch])mismatch++;
-  throw new Error(`Transparent page TypeScript parity failed at byte ${mismatch} (typed ${typedHtml.length}, legacy ${sharedHtml.length})`);
- }
- return typedHtml;
+ return sharedHtml;
 }
 // Byte-identical to public/robots.txt. Disallow controls crawling only and does
 // not guarantee deindexing; no primary content page or crawler (including
@@ -388,8 +385,22 @@ export const sitemapLastmod: Record<string, string> = {
  'photo-ka-background-kaise-hataye': contentCorrectionInstant,
  'photo-background-hindi': contentCorrectionInstant,
  'remove-background-cars': galleryRedesignInstant,
- 'transparent-background': visualUpdateInstant,
+ 'transparent-background': transparentUpgradeInstant,
 };
 export const sitemap=`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>${site}</loc><lastmod>${contentUpdateInstant}</lastmod></url>${pages.map(p=>`<url><loc>${site}${p.slug}/</loc><lastmod>${sitemapLastmod[p.slug] ?? p.lastModified}</lastmod></url>`).join('')}</urlset>\n`;
-export function seoPlugin(): Plugin {let outDir: string;return {name:'clearcut-seo',configResolved(config){outDir=resolve(config.root,config.build.outDir);},transformIndexHtml:enhanceHome,closeBundle(){for(const p of pages){const directory=resolve(outDir,p.slug);mkdirSync(directory,{recursive:true});writeFileSync(resolve(directory,'index.html'),renderPage(p));}writeFileSync(resolve(outDir,'robots.txt'),robots);writeFileSync(resolve(outDir,'sitemap.xml'),sitemap);}};}
+export function seoPlugin(): Plugin {let outDir: string;return {name:'clearcut-seo',configResolved(config){outDir=resolve(config.root,config.build.outDir);},transformIndexHtml:enhanceHome,closeBundle(){for(const p of pages){const directory=resolve(outDir,p.slug);mkdirSync(directory,{recursive:true});writeFileSync(resolve(directory,'index.html'),renderPage(p));}writeFileSync(resolve(outDir,'robots.txt'),robots);writeFileSync(resolve(outDir,'sitemap.xml'),sitemap);
+// The transparent page references its editor bundle through stable placeholder
+// URLs (so render-time output stays deterministic); pin them to the hashed
+// Vite output here. A missing bundle must fail the build, not ship a broken page.
+const assets=readdirSync(resolve(outDir,'assets'));
+const editorJs=assets.filter(file=>/^transparent-editor-[A-Za-z0-9_-]+\.js$/.test(file));
+const editorCss=assets.filter(file=>/^transparent-editor-[A-Za-z0-9_-]+\.css$/.test(file));
+if(editorJs.length!==1||editorCss.length!==1)throw new Error(`Expected exactly one transparent-editor JS and CSS bundle, got ${JSON.stringify({editorJs,editorCss})}`);
+const transparentPath=resolve(outDir,'transparent-background','index.html');
+let transparentHtml=readFileSync(transparentPath,'utf8');
+for(const [placeholder,bundle] of [['/assets/transparent-editor.js',editorJs[0]],['/assets/transparent-editor.css',editorCss[0]]] as const){
+ if(!transparentHtml.includes(placeholder))throw new Error(`Transparent page is missing the ${placeholder} placeholder`);
+ transparentHtml=transparentHtml.replace(placeholder,`/assets/${bundle}`);
+}
+writeFileSync(transparentPath,transparentHtml);}};}
 

@@ -44,7 +44,9 @@ for (const url of urls) {
   if (url.pathname !== '/') {
     const pageHtml = readFileSync(resolve(root, relative), 'utf8');
     assert.match(pageHtml, /<link rel="canonical" href="https:\/\/clearcutt\.in\/[^"]*\/">/, `Missing canonical for ${relative}`);
-    assert.match(pageHtml, /Content-Security-Policy" content="[^"]*img-src 'self' data:[^"]*"/, `Static page CSP must allow self-hosted images (img-src 'self' data:) for ${relative}`);
+    const pageCsp = pageHtml.match(/Content-Security-Policy" content="([^"]*)"/)?.[1] ?? '';
+    const imgSources = pageCsp.match(/img-src ([^;]*)/)?.[1].trim().split(/\s+/) ?? [];
+    assert.ok(imgSources.includes("'self'") && imgSources.includes('data:'), `Static page CSP must allow self-hosted and data images for ${relative}`);
     const mediaAttrs = [...pageHtml.matchAll(/<(?:img|source)\s([^>]*)>/g)].map(match => match[1]);
     for (const attrs of mediaAttrs) {
       const src = attrs.match(/(?:^|\s)src="([^"]*)"/);
@@ -64,6 +66,20 @@ for (const url of urls) {
 const assetPaths = [...html.matchAll(/<(?:script|link)[^>]+(?:src|href)="(\/assets\/[^"]+)"/g)].map(match => match[1]);
 assert.ok(assetPaths.length >= 2, 'Expected built JavaScript and CSS assets');
 for (const asset of assetPaths) assert.ok(existsSync(resolve(root, asset.slice(1))), `Missing built asset: ${asset}`);
+
+// The transparent landing page ships the shared editor as hashed assets; its
+// placeholders are rewritten at build time and must resolve to real bundles.
+const transparentHtml = readFileSync(resolve(root, 'transparent-background/index.html'), 'utf8');
+const editorScript = transparentHtml.match(/src="(\/assets\/transparent-editor-[^"]+\.js)"/);
+const editorStylesheet = transparentHtml.match(/href="(\/assets\/transparent-editor-[^"]+\.css)"/);
+assert.ok(editorScript, 'transparent page must reference the hashed editor bundle');
+assert.ok(editorStylesheet, 'transparent page must reference the hashed editor stylesheet');
+assert.ok(existsSync(resolve(root, editorScript[1].slice(1))), `Missing editor bundle: ${editorScript[1]}`);
+assert.ok(existsSync(resolve(root, editorStylesheet[1].slice(1))), `Missing editor stylesheet: ${editorStylesheet[1]}`);
+assert.match(transparentHtml, /'wasm-unsafe-eval'/, 'transparent page CSP must allow the WebAssembly inference runtime');
+assert.match(transparentHtml, /worker-src 'self' blob:/, 'transparent page CSP must allow the runtime workers');
+assert.match(transparentHtml, /object-src 'none'/, 'transparent page CSP must keep object-src closed');
+assert.doesNotMatch(transparentHtml, /razorpay|googleapis|firebase/, 'transparent page must not ship payment or authentication code or CSP origins');
 
 const socialCard = readFileSync(resolve(root, 'artwork/clearcut-social-card.png'));
 assert.equal(socialCard.subarray(1, 4).toString(), 'PNG', 'Social card must be a PNG');
