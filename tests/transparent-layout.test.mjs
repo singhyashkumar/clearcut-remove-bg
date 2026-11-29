@@ -82,11 +82,11 @@ test('desktop simplifies the lower gallery while mobile keeps the original image
     linksHtml: '<li><a href="/how-to-remove-background/">How to remove a background</a></li>',
     lastModified: '2026-11-29',
   });
-  assert.match(html, /class="t-example-gallery"/);
+  assert.match(html, /class="t-section t-section-wide t-example-gallery"/);
   assert.match(html, /class="t-examples"/);
   assert.match(html, /class="t-example-links"/);
   assert.match(css, /\.t-example-gallery \.t-examples\s*\{display:none\}/);
   assert.match(css, /\.t-example-gallery \.t-example-links\s*\{[\s\S]*?display:grid/);
-  assert.match(html, /guide-visual--opaque-example/);
-  assert.match(css, /\.t-section:has\(\.guide-visual--opaque-example\)\s*\{display:none\}/);
+  assert.match(html, /class="t-opaque-example-wrap"/);
+  assert.match(css, /\.t-opaque-example-wrap\s*\{display:none\}/);
 });
