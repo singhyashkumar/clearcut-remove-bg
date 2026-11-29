@@ -1,89 +1,537 @@
 /*
- * Transparent-background landing page layout (loaded with the shared editor
- * stylesheet by src/transparent-editor.ts). Extends the static seo.css design
- * system: white background, green #1d705b accents, Poppins bold headings,
- * fine grey borders and soft sage surfaces. Desktop-first; overrides the
- * generic guide shell only through .t- prefixed classes.
+ * Transparent-background landing page layout.
+ *
+ * Keep this page visually aligned with the Clearcutt homepage while keeping
+ * all layout rules scoped to the dedicated transparent route. The shared
+ * editor behaviour and homepage CSS remain untouched.
  */
 
-/* Wide desktop header: brand left, navigation right. */
-.t-header{max-width:1440px;margin:auto;padding:0 48px;min-height:88px;display:flex;align-items:center;justify-content:space-between;gap:24px;border-bottom:1px solid var(--line);flex-wrap:wrap}
-.t-header .brand{font-family:Poppins,Arial,sans-serif;font-size:26px;font-weight:700;letter-spacing:-1px;color:#454545;text-decoration:none}
-.t-header .brand .brand-icon{color:var(--green)}
-.t-nav{display:flex;align-items:center;gap:26px;flex-wrap:wrap;font-size:14px;font-weight:600}
-.t-nav a{color:#454545;text-decoration:none}
-.t-nav a:hover,.t-nav a:focus-visible{text-decoration:underline;text-underline-offset:4px}
-.t-nav .t-nav-cta{background:var(--green);color:#fff;padding:11px 18px;border-radius:999px;text-decoration:none;font-size:13px;font-weight:700}
-.t-nav .t-nav-cta:hover{background:#155c49;text-decoration:none}
+/* Full-width site header, matching the homepage's edge-to-edge brand bar. */
+.t-header{
+  width:100%;
+  max-width:none;
+  height:72px;
+  min-height:72px;
+  margin:0;
+  padding:0 clamp(20px,2.2vw,36px);
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:24px;
+  border-bottom:1px solid var(--line);
+  flex-wrap:nowrap;
+}
+.t-header .brand{
+  display:inline-flex;
+  align-items:center;
+  flex-shrink:0;
+  font-family:Poppins,Arial,sans-serif;
+  font-size:27px;
+  font-weight:700;
+  letter-spacing:-1.25px;
+  line-height:1;
+  color:var(--green);
+  text-decoration:none;
+  white-space:nowrap;
+}
+.t-header .brand .brand-icon{
+  color:var(--green);
+  margin-right:6px;
+}
+.t-nav{
+  display:flex;
+  align-items:center;
+  justify-content:flex-end;
+  gap:clamp(14px,1.8vw,28px);
+  flex-wrap:wrap;
+  font-size:14px;
+  font-weight:600;
+}
+.t-nav a{
+  color:#454545;
+  text-decoration:none;
+  white-space:nowrap;
+}
+.t-nav a:hover,.t-nav a:focus-visible{
+  text-decoration:underline;
+  text-underline-offset:4px;
+}
+.t-nav .t-nav-cta{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  min-height:42px;
+  padding:10px 19px;
+  border-radius:999px;
+  background:var(--green);
+  color:#fff;
+  text-decoration:none;
+  font-size:13px;
+  font-weight:700;
+}
+.t-nav .t-nav-cta:hover{
+  background:#155c49;
+  text-decoration:none;
+}
 
-/* Two-column desktop hero: copy left, live editor right. */
-.t-hero{max-width:1280px;margin:0 auto;padding:56px 40px 8px;display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:40px;align-items:start}
-.t-hero-copy .breadcrumb{margin:0 0 18px}
-.t-hero-copy h1{font-size:clamp(34px,3.6vw,52px);line-height:1.12;letter-spacing:-1.6px;margin:0 0 18px;text-wrap:balance}
-.t-hero-copy .t-intro{font-size:17px;line-height:1.65;color:var(--muted);margin:0 0 18px;max-width:56ch}
-.t-benefits{list-style:none;margin:0 0 18px;padding:0;display:grid;gap:8px;font-size:14px;color:#454545}
-.t-benefits li::before{content:'✓';color:var(--green);font-weight:700;padding-right:9px}
-.t-specs{font-size:13px;line-height:1.7;color:var(--muted);margin:0 0 12px;max-width:56ch}
-.t-privacy{font-size:13px;line-height:1.7;color:var(--muted);border-top:1px solid var(--line);padding-top:12px;max-width:56ch}
+/* The main container overrides the narrow default article shell from seo.css. */
+.t-main{
+  width:100%;
+  max-width:1440px;
+  margin:0 auto;
+  padding:0 28px 76px;
+}
 
-/* The editor mount. Upload state sits in the hero column; the processing and
-   editing states expand across the full hero width for comfortable canvas use. */
-.t-editor-app{display:flex;flex-direction:column;min-width:0;border:1px solid #dde2d5;border-radius:18px;background:#fff;box-shadow:0 14px 35px #304c3610;overflow:hidden;scroll-margin-top:25px}
-.t-editor-app .upload-panel{flex:1;justify-content:center;min-height:430px}
-.t-editor-app .processing{min-height:430px}
-/* Editor states: while a photo is processing or being edited the workspace
-   needs the whole hero row. The :has() parent selector reacts to the data-mode
-   attribute that src/editor-core.ts maintains on #workspace and collapses the
-   two-column hero to one full-width column, so the canvas and the right-hand
-   editing controls get the full container width. Upload mode keeps the original
-   two-column hero, and returning to upload restores it. Browsers without :has()
-   keep the two-column hero, where the workspace remains usable. Tablet and
-   mobile already collapse to a single column in the breakpoints below. */
+/* Two-column desktop hero: explanatory copy left, live editor right. */
+.t-hero{
+  width:100%;
+  max-width:1280px;
+  margin:0 auto;
+  padding:48px 24px 8px;
+  display:grid;
+  grid-template-columns:minmax(0,5fr) minmax(0,5.4fr);
+  gap:clamp(32px,3.5vw,48px);
+  align-items:start;
+}
+.t-hero-copy{
+  min-width:0;
+}
+.t-hero-copy .breadcrumb{
+  margin:0 0 17px;
+  font-size:13px;
+  line-height:1.6;
+}
+.t-hero-copy h1{
+  font-size:clamp(36px,3.6vw,52px);
+  line-height:1.1;
+  letter-spacing:-1.6px;
+  margin:0 0 17px;
+  text-wrap:balance;
+}
+.t-hero-copy .t-intro{
+  font-size:17px;
+  line-height:1.65;
+  color:var(--muted);
+  margin:0 0 20px;
+  max-width:58ch;
+}
+.t-benefits{
+  list-style:none;
+  margin:0 0 19px;
+  padding:0;
+  display:grid;
+  gap:11px;
+  font-size:14px;
+  line-height:1.6;
+  color:#454545;
+}
+.t-benefits li{
+  margin:0;
+}
+.t-benefits li::before{
+  content:'✓';
+  color:var(--green);
+  font-weight:700;
+  padding-right:10px;
+}
+.t-specs{
+  font-size:13px;
+  line-height:1.7;
+  color:var(--muted);
+  margin:0 0 13px;
+  max-width:58ch;
+}
+.t-privacy{
+  font-size:13px;
+  line-height:1.7;
+  color:var(--muted);
+  border-top:1px solid var(--line);
+  padding-top:13px;
+  margin:0;
+  max-width:58ch;
+}
+/* seo.css gives article metadata a negative margin. In a hero that makes it
+   collide with the privacy paragraph; restore normal document flow here. */
+.t-hero-copy .page-meta{
+  display:block;
+  max-width:58ch;
+  margin:14px 0 0;
+  padding-top:12px;
+  border-top:1px solid var(--line);
+  font-size:12px;
+  line-height:1.6;
+  color:var(--muted);
+}
+.t-hero-copy .page-meta a{
+  font-weight:700;
+  color:var(--green);
+}
+
+/* Keep the editor frame and all editor modes intact; only refine its surface. */
+.t-editor-app{
+  display:flex;
+  flex-direction:column;
+  min-width:0;
+  border:1px solid #dde2d5;
+  border-radius:18px;
+  background:#fff;
+  box-shadow:0 12px 32px #304c3610;
+  overflow:hidden;
+  scroll-margin-top:25px;
+}
+.t-editor-app .upload-panel{
+  flex:1;
+  justify-content:center;
+  min-height:430px;
+  padding:32px clamp(22px,2.5vw,36px);
+}
+.t-editor-app .upload-icon{
+  margin-bottom:14px;
+}
+.t-editor-app .model-note{
+  max-width:42ch;
+  margin:10px auto 18px!important;
+  color:#68766d!important;
+  font-size:12px!important;
+  line-height:1.65!important;
+}
+.t-editor-app .upload-panel .primary{
+  min-width:min(100%,250px);
+  min-height:50px;
+  justify-content:center;
+  gap:22px;
+  padding:14px 24px;
+  border-radius:999px;
+  box-shadow:none;
+}
+.t-editor-app .upload-panel .drop-hint{
+  font-size:12px;
+  line-height:1.7;
+  margin:15px 0;
+}
+.t-editor-app .file-spec{
+  font-size:10px;
+}
+.t-editor-app .quality-row{
+  gap:10px;
+  font-size:11px;
+  margin:15px 0 4px;
+}
+.t-editor-app .quality-row select{
+  padding:6px 8px;
+  font-size:11px;
+}
+.t-editor-app .sample-link{
+  font-size:12px;
+  padding:10px 12px;
+}
+.t-editor-app .privacy-line{
+  padding-top:14px;
+  margin-top:8px;
+  font-size:11px;
+}
+
+/* Processing and editing use the full hero row for a comfortable workspace. */
+.t-editor-app .processing{
+  min-height:430px;
+}
 @media(min-width:1024px){
-.t-hero:has(.t-editor-app[data-mode='processing']),.t-hero:has(.t-editor-app[data-mode='editor']){grid-template-columns:minmax(0,1fr)}
+  .t-hero:has(.t-editor-app[data-mode='processing']),
+  .t-hero:has(.t-editor-app[data-mode='editor']){
+    grid-template-columns:minmax(0,1fr);
+  }
 }
-.t-noscript{margin:0;padding:14px 20px;background:#fdf6ec;color:#7a5200;font-size:13px;border-bottom:1px solid #ecd9b0}
-.upload-free{font-size:10px;font-weight:700;letter-spacing:1.6px;color:var(--green)}
 
-/* Content sections keep the guide typography; prose stays at readable widths. */
-.t-main{max-width:1280px}
-.t-section{max-width:820px;margin:44px auto 0;padding:0 32px}
-.t-section p{margin:0 0 12px}
-.t-section ul{margin:12px 0 0}
-.t-section li{margin:8px 0}
-.t-section-wide{max-width:1000px}
-.t-heading{margin:0 0 14px}
-.t-steps{list-style:none;counter-reset:t-step;margin:20px 0 0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
-.t-steps li{counter-increment:t-step;margin:0;padding:18px;border:1px solid var(--line);border-radius:12px;background:#f6f8f2;font-size:13px;line-height:1.65;color:var(--muted)}
-.t-steps li::before{content:'0' counter(t-step);display:block;font-family:Poppins,Arial,sans-serif;font-weight:700;color:var(--green);font-size:15px;margin-bottom:8px}
-.t-steps li strong{color:#454545}
-.t-examples{list-style:none;margin:20px 0 0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
-.t-examples figure{margin:0}
-.t-examples img{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:12px;background:#0c0e0d}
-.t-examples figcaption{font-size:13px;line-height:1.6;color:var(--muted);margin-top:8px}
-.t-examples figcaption a{font-weight:700}
-.t-demo{margin:20px 0 0}
-.t-cta-final{max-width:820px;margin:52px auto 0;padding:36px 32px;border:1px solid var(--line);border-radius:18px;background:#f4f8f6;text-align:center}
-.t-cta-final h2{margin:0 0 8px}
-.t-cta-final p{margin:0 0 4px;color:var(--muted)}
-.t-footer{max-width:1440px;margin:auto;border-top:1px solid var(--line);margin-top:56px;padding:32px 48px 40px;display:flex;gap:24px;flex-wrap:wrap;align-items:center;font-size:13px}
-.t-footer a{color:var(--green);text-decoration:none}
-.t-footer a:hover{text-decoration:underline}
+/* The reassurance strip needs its own layout on this standalone page; it does
+   not load the homepage stylesheet where .trust-strip is normally defined. */
+.trust-strip{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  flex-wrap:wrap;
+  gap:12px clamp(18px,2.7vw,36px);
+  max-width:1120px;
+  margin:0 auto;
+  padding:28px 20px 8px;
+  color:#626b70;
+  font-size:12px;
+  line-height:1.55;
+  text-align:center;
+}
+.trust-strip span{
+  display:inline-flex;
+  align-items:center;
+  gap:8px;
+  white-space:nowrap;
+}
 
-/* Tablet: stack the hero, widen steps/examples to two columns. */
+/* Content sections share a consistent reading rhythm and aligned boundaries. */
+.t-section{
+  width:100%;
+  max-width:900px;
+  margin:56px auto 0;
+  padding:0 24px;
+}
+.t-section p{
+  margin:0 0 13px;
+  font-size:15px;
+  line-height:1.75;
+  color:#555f63;
+}
+.t-section ul{
+  margin:14px 0 0;
+}
+.t-section li{
+  margin:8px 0;
+}
+.t-section-wide{
+  max-width:1100px;
+}
+.t-heading{
+  margin:0 0 16px;
+  font-size:clamp(26px,2.25vw,32px);
+  line-height:1.25;
+  letter-spacing:-.65px;
+}
+.t-steps{
+  list-style:none;
+  counter-reset:t-step;
+  margin:23px 0 0;
+  padding:0;
+  display:grid;
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  gap:18px;
+  align-items:stretch;
+}
+.t-steps li{
+  counter-increment:t-step;
+  min-width:0;
+  margin:0;
+  padding:21px;
+  border:1px solid var(--line);
+  border-radius:14px;
+  background:#f6f8f2;
+  font-size:14px;
+  line-height:1.7;
+  color:var(--muted);
+}
+.t-steps li::before{
+  content:'0' counter(t-step);
+  display:block;
+  font-family:Poppins,Arial,sans-serif;
+  font-weight:700;
+  color:var(--green);
+  font-size:15px;
+  margin-bottom:9px;
+}
+.t-steps li strong{
+  color:#454545;
+}
+.t-examples{
+  list-style:none;
+  margin:23px 0 0;
+  padding:0;
+  display:grid;
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  gap:20px;
+}
+.t-examples>li{
+  min-width:0;
+  margin:0;
+}
+.t-examples figure{
+  margin:0;
+}
+.t-examples img{
+  display:block;
+  width:100%;
+  height:auto;
+  aspect-ratio:3/2;
+  object-fit:cover;
+  border:1px solid var(--line);
+  border-radius:14px;
+  background:#0c0e0d;
+}
+.t-examples figcaption{
+  font-size:13px;
+  line-height:1.65;
+  color:var(--muted);
+  margin-top:9px;
+}
+.t-examples figcaption a{
+  font-weight:700;
+}
+.t-demo{
+  margin:24px 0 0;
+}
+.t-cta-final{
+  max-width:900px;
+  margin:56px auto 0;
+  padding:38px 32px;
+  border:1px solid var(--line);
+  border-radius:18px;
+  background:#f4f8f6;
+  text-align:center;
+}
+.t-cta-final h2{
+  margin:0 0 9px;
+}
+.t-cta-final p{
+  margin:0 0 5px;
+  color:var(--muted);
+  font-size:15px;
+}
+.t-footer{
+  width:100%;
+  max-width:1440px;
+  margin:56px auto 0;
+  padding:32px 48px 40px;
+  display:flex;
+  gap:24px;
+  flex-wrap:wrap;
+  align-items:center;
+  border-top:1px solid var(--line);
+  font-size:13px;
+}
+.t-footer a{
+  color:var(--green);
+  text-decoration:none;
+}
+.t-footer a:hover{
+  text-decoration:underline;
+}
+
+/* Tablet: put the upload action first, then the explanation; keep grids tidy. */
 @media(max-width:1023px){
- .t-hero{grid-template-columns:1fr;gap:30px;padding:44px 32px 8px}
- .t-editor-app[data-mode='upload']{order:-1}
- .t-steps{grid-template-columns:repeat(2,minmax(0,1fr))}
- .t-examples{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .t-main{
+    padding:0 22px 60px;
+  }
+  .t-hero{
+    grid-template-columns:minmax(0,1fr);
+    gap:28px;
+    padding:38px 18px 8px;
+  }
+  .t-editor-app[data-mode='upload']{
+    order:-1;
+  }
+  .t-steps,.t-examples{
+    grid-template-columns:repeat(2,minmax(0,1fr));
+  }
 }
-/* Mobile: single column everywhere; nothing overflows. */
+
+/* Mobile: comfortable page gutters, readable cards and reachable navigation. */
 @media(max-width:767px){
- .t-header{padding:16px 24px;min-height:0}
- .t-hero{padding:32px 24px 8px;gap:24px}
- .t-section{padding:0 24px;margin-top:36px}
- .t-steps,.t-examples{grid-template-columns:1fr}
- .t-cta-final{margin:44px 24px 0;padding:28px 22px}
- .t-footer{padding:28px 24px 34px;margin-top:44px}
- .t-nav{gap:14px 18px;font-size:13px}
+  .t-header{
+    height:auto;
+    min-height:0;
+    padding:16px 20px;
+    align-items:flex-start;
+    flex-wrap:wrap;
+    gap:14px 20px;
+  }
+  .t-header .brand{
+    font-size:25px;
+  }
+  .t-nav{
+    width:100%;
+    justify-content:flex-start;
+    gap:12px 18px;
+    font-size:13px;
+  }
+  .t-nav .t-nav-cta{
+    min-height:40px;
+    padding:9px 15px;
+  }
+  .t-main{
+    padding:0 18px 48px;
+  }
+  .t-hero{
+    gap:22px;
+    padding:30px 4px 8px;
+  }
+  .t-hero-copy h1{
+    font-size:clamp(34px,8vw,42px);
+    letter-spacing:-1px;
+  }
+  .t-hero-copy .t-intro{
+    font-size:16px;
+  }
+  .t-benefits{
+    gap:9px;
+    font-size:13px;
+  }
+  .t-section{
+    max-width:100%;
+    margin-top:42px;
+    padding:0 4px;
+  }
+  .t-section-wide{
+    max-width:100%;
+  }
+  .t-section p{
+    font-size:14px;
+    line-height:1.7;
+  }
+  .t-heading{
+    font-size:25px;
+  }
+  .trust-strip{
+    gap:10px 16px;
+    padding:23px 4px 4px;
+    font-size:11px;
+  }
+  .t-editor-app .upload-panel{
+    min-height:410px;
+    padding:28px 20px;
+  }
+  .t-editor-app .model-note{
+    font-size:11px!important;
+  }
+  .t-steps,.t-examples{
+    grid-template-columns:1fr;
+    gap:14px;
+  }
+  .t-steps li{
+    padding:18px;
+  }
+  .t-examples img{
+    max-height:240px;
+  }
+  .t-cta-final{
+    margin:42px 4px 0;
+    padding:28px 20px;
+  }
+  .t-footer{
+    margin-top:44px;
+    padding:28px 20px 34px;
+    gap:14px 22px;
+  }
+}
+@media(max-width:380px){
+  .t-header{
+    padding:14px 16px;
+  }
+  .t-nav{
+    gap:10px 14px;
+    font-size:12px;
+  }
+  .t-nav .t-nav-cta{
+    width:100%;
+  }
+  .t-main{
+    padding-right:16px;
+    padding-left:16px;
+  }
+  .t-editor-app .upload-panel .primary{
+    min-width:0;
+    width:100%;
+  }
+  .t-examples img{
+    max-height:200px;
+  }
+}
+@media(prefers-reduced-motion:reduce){
+  .t-editor-app .spinner{
+    animation:none;
+  }
 }
