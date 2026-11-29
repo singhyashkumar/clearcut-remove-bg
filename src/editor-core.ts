@@ -125,7 +125,33 @@ async function processFile(input: File | null){
 function selectSwatch(value: string){document.querySelectorAll<HTMLButtonElement>('[data-color]').forEach(b=>b.classList.toggle('selected',b.dataset.color===value));}
 $('upload').onclick=()=>$('file').click();$('file').onchange=()=>{const input=$('file');const file=input.files?.[0];input.value='';if(file)processFile(file);};
 $('cancel').onclick=reset;$('reset').onclick=reset;
-$('sample').onclick=async()=>{if(busy)return;try{const r=await fetch(`${import.meta.env.BASE_URL}artwork/hero-sample.webp`);if(!r.ok)throw Error();const blob=await r.blob();await processFile(new File([blob],'clearcut-example.webp',{type:'image/webp'}));}catch{fail('The sample could not load. Please choose a photo.');}};
+async function loadBundledSample(assetPath: string, fileName: string){
+ if(busy)return;
+ try{
+  const response=await fetch(`${import.meta.env.BASE_URL}${assetPath}`);
+  if(!response.ok)throw Error();
+  const blob=await response.blob();
+  const type=blob.type.startsWith('image/')?blob.type:'image/webp';
+  await processFile(new File([blob],fileName,{type}));
+ }catch{
+  fail('The sample could not load. Please choose a photo.');
+ }
+}
+$('sample').onclick=()=>loadBundledSample('artwork/hero-sample.webp','clearcutt-example.webp');
+const bundledSamples: Record<string,string> = {
+ people:'artwork/gallery/people.webp',
+ animals:'artwork/gallery/animals.webp',
+ cars:'artwork/gallery/cars.webp',
+ products:'artwork/gallery/products.webp',
+ graphics:'artwork/gallery/graphics.webp',
+};
+document.querySelectorAll<HTMLButtonElement>('[data-sample-file]').forEach(button=>{
+ button.addEventListener('click',()=>{
+  const key=button.dataset.sampleFile??'';
+  const assetPath=bundledSamples[key];
+  if(assetPath)loadBundledSample(assetPath,`clearcutt-${key}.webp`);
+ });
+});
 let dragDepth=0;document.addEventListener('dragover',e=>e.preventDefault());document.addEventListener('dragenter',e=>{e.preventDefault();if(e.dataTransfer?.types.includes('Files')){dragDepth++;$('workspace').classList.add('dragging');}});document.addEventListener('dragleave',()=>{if(--dragDepth<=0){dragDepth=0;$('workspace').classList.remove('dragging');}});document.addEventListener('drop',e=>{e.preventDefault();dragDepth=0;$('workspace').classList.remove('dragging');const f=e.dataTransfer?.files[0];if(f)processFile(f);});
 window.addEventListener('paste',e=>{const image=[...e.clipboardData?.items ?? []].find(i=>i.kind==='file'&&i.type.startsWith('image/'));if(image){e.preventDefault();processFile(image.getAsFile());}});
 $('original-view').onclick=()=>{canvas.hidden=true;$('original').hidden=false;$('original-view').classList.add('active');$('result-view').classList.remove('active');};$('result-view').onclick=showResult;
