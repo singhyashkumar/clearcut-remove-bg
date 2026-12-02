@@ -4,7 +4,7 @@ import { existsSync, readFileSync, statSync } from 'node:fs';
 import { pages, enhanceHome, renderPage, robots, sitemap, schema } from '../scripts/seo.ts';
 import { renderTransparentPage } from '../scripts/content/transparent-renderer.ts';
 /** Guides that intentionally carry more than the default five FAQs. */
-const expectedFaqs = slug => (slug === 'remove-background-cars' ? 7 : 5);
+const expectedFaqs = slug => (slug === 'remove-background-cars' ? 7 : slug === 'transparent-background' ? 9 : 5);
 test('search pages have unique canonical URLs, crawlable content and matching sitemap entries',()=>{
  assert.equal(new Set(pages.map(p=>p.slug)).size,pages.length);
  assert.equal(new Set(pages.map(p=>p.title)).size,pages.length);
@@ -935,4 +935,22 @@ test('the Pages workflow retains the current production release assets for cache
  assert.match(workflow,/17657adc4325ebd94bd5e0be2485b33467e85383/);
  assert.match(workflow,/c10c36bd6f4dcc23f9e49809ae53d3dc21a33f04/);
  assert.match(workflow,/test -f dist\/assets\/index-BVmXH3Zx\.js/);
+});
+
+
+test('transparent background page answers the primary search task and supports its format claims',()=>{
+ const p=pages.find(page=>page.slug==='transparent-background');
+ assert.ok(p,'transparent background page must exist');
+ const html=renderPage(p);
+ assert.match(html,/How to make an image background transparent online/);
+ assert.match(html,/To make a photo background transparent, upload a JPG, PNG or WebP image/);
+ assert.match(html,/Clearcutt is an independent, browser-based transparent background maker/);
+ assert.match(html,/MDN image file type guide/);
+ assert.match(html,/https:\\/\\/developer\\.mozilla\\.org\\/en-US\\/docs\\/Web\\/Media\\/Guides\\/Formats\\/Image_types/);
+ assert.match(html,/Does Clearcutt upload or store my photo\?/);
+ assert.match(html,/Batch processing and a public API are not available/);
+ const data=JSON.parse(html.match(/<script type="application\\/ld\\+json">(.*?)<\\/script>/s)[1]);
+ const faq=data['@graph'].find(node=>node['@type']==='FAQPage');
+ assert.equal(faq.mainEntity.length,9);
+ assert.equal((html.match(/<h3>/g)||[]).length,9);
 });
