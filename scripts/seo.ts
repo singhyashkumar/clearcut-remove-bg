@@ -66,10 +66,9 @@ const visualUpdateInstant = '2026-11-27T15:32:00Z';
 // full-width image per row; only the car page changed, so its date-only
 // lastModified stays 2026-11-27 while its sitemap instant is pinned below.
 const galleryRedesignInstant = '2026-11-27T16:36:00Z';
-// 29 November 2026 transparent-page upgrade: the route became a transactional
-// landing page with the shared editor mounted on it (commit instant pinned in
-// the sitemap below).
-const transparentUpgradeInstant = '2026-11-29T14:47:00Z';
+// 2 December 2026 transparent-page answer and factual-reference update.
+// A date-only lastmod is used because the content-change day is known.
+const transparentContentUpdateDate = '2026-12-02';
 const pageDates: Record<string, string> = {
  'remove-background-products': contentUpdateDate,
  'remove-background-portraits': contentUpdateDate,
@@ -77,7 +76,7 @@ const pageDates: Record<string, string> = {
  privacy: contentUpdateDate,
  contact: '2026-11-13',
  'remove-background-cars': visualUpdateDate,
- 'transparent-background': '2026-11-29',
+ 'transparent-background': transparentContentUpdateDate,
 };
 const policySlugs = new Set(['about', 'privacy', 'contact']);
 const socialImage = `${site}artwork/clearcut-social-card.png`;
@@ -385,7 +384,7 @@ export const sitemapLastmod: Record<string, string> = {
  'photo-ka-background-kaise-hataye': contentCorrectionInstant,
  'photo-background-hindi': contentCorrectionInstant,
  'remove-background-cars': galleryRedesignInstant,
- 'transparent-background': transparentUpgradeInstant,
+ 'transparent-background': transparentContentUpdateDate,
 };
 export const sitemap=`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>${site}</loc><lastmod>${contentUpdateInstant}</lastmod></url>${pages.map(p=>`<url><loc>${site}${p.slug}/</loc><lastmod>${sitemapLastmod[p.slug] ?? p.lastModified}</lastmod></url>`).join('')}</urlset>\n`;
 export function seoPlugin(): Plugin {let outDir: string;return {name:'clearcut-seo',configResolved(config){outDir=resolve(config.root,config.build.outDir);},transformIndexHtml:enhanceHome,closeBundle(){for(const p of pages){const directory=resolve(outDir,p.slug);mkdirSync(directory,{recursive:true});writeFileSync(resolve(directory,'index.html'),renderPage(p));}writeFileSync(resolve(outDir,'robots.txt'),robots);writeFileSync(resolve(outDir,'sitemap.xml'),sitemap);
