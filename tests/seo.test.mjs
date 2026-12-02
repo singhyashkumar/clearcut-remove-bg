@@ -952,5 +952,5 @@ test('transparent background page answers the primary search task and supports i
  const data=JSON.parse(html.split('<script type="application/ld+json">')[1].split('</script>')[0]);
  const faq=data['@graph'].find(node=>node['@type']==='FAQPage');
  assert.equal(faq.mainEntity.length,9);
- assert.equal((html.match(/<h3>/g)||[]).length,9);
+ const faqSection=html.slice(html.indexOf('<section class="faq"'),html.indexOf('</section>',html.indexOf('<section class="faq"')));\n assert.equal((faqSection.match(/<h3>/g)||[]).length,9);
 });
