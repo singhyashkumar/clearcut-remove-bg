@@ -649,16 +649,16 @@ test('sitemap publishes one accurate ISO 8601 lastmod for every canonical URL',(
  assert.equal(byPath.get('/remove-background-animals'),'2026-11-14');
  assert.equal(byPath.get('/remove-background-cars'),'2026-11-27T16:36:00Z','the car guide lastmod must be the one-image-per-row gallery redesign instant');
  assert.equal(byPath.get('/photo-ka-background-kaise-hataye'),'2026-11-25T04:22:00Z','the Hinglish guide was content-corrected on 25 November 2026');
- assert.equal(byPath.get('/transparent-background'),'2026-11-29T14:47:00Z','the transparent page lastmod must be the 29 November 2026 landing-page upgrade instant');
+ assert.equal(byPath.get('/transparent-background'),'2026-12-02','the transparent page lastmod must reflect the 2 December 2026 answer and factual-reference update');
  assert.equal(byPath.get('/photo-background-hindi'),'2026-11-25T04:22:00Z','the Hindi guide was content-corrected on 25 November 2026');
  assert.equal(byPath.get('/contact'),'2026-11-13');
  // Page metadata dates also reflect actual content updates.
- const expectedDates={'remove-background-products':'2026-11-20','remove-background-portraits':'2026-11-20','privacy':'2026-11-20','passport-exam-form-white-background':'2026-11-20','amazon-flipkart-meesho-product-white-background':'2026-11-20','remove-background-from-signature-png':'2026-11-20','remove-bg-shutting-down':'2026-11-20','about':'2026-11-22','transparent-background':'2026-11-29','photo-background-hindi':'2026-11-25','photo-ka-background-kaise-hataye':'2026-11-25','remove-background-cars':'2026-11-27','contact':'2026-11-13'};
+ const expectedDates={'remove-background-products':'2026-11-20','remove-background-portraits':'2026-11-20','privacy':'2026-11-20','passport-exam-form-white-background':'2026-11-20','amazon-flipkart-meesho-product-white-background':'2026-11-20','remove-background-from-signature-png':'2026-11-20','remove-bg-shutting-down':'2026-11-20','about':'2026-11-22','transparent-background':'2026-12-02','photo-background-hindi':'2026-11-25','photo-ka-background-kaise-hataye':'2026-11-25','remove-background-cars':'2026-11-27','contact':'2026-11-13'};
  for(const [slug,date] of Object.entries(expectedDates))assert.equal(pages.find(p=>p.slug===slug).lastModified,date,`${slug} page lastModified must reflect its actual content update`);
  // The Hindi guide keeps its original publication date.
  assert.equal(pages.find(p=>p.slug==='photo-background-hindi').datePublished,'2026-11-20');
  // No entry may carry a build-time or future timestamp.
- for(const [,loc,lastmod] of entries)assert.ok(lastmod.slice(0,10)<='2026-11-29',`lastmod ${lastmod} for ${loc} must not be a build or future timestamp`);
+ for(const [,loc,lastmod] of entries)assert.ok(lastmod.slice(0,10)<='2026-12-02',`lastmod ${lastmod} for ${loc} must not be a build or future timestamp`);
 });
 test('sitemap URLs stay canonical and complete',()=>{
  const locs=[...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(match=>match[1]);
@@ -946,10 +946,10 @@ test('transparent background page answers the primary search task and supports i
  assert.match(html,/To make a photo background transparent, upload a JPG, PNG or WebP image/);
  assert.match(html,/Clearcutt is an independent, browser-based transparent background maker/);
  assert.match(html,/MDN image file type guide/);
- assert.match(html,/https:\\/\\/developer\\.mozilla\\.org\\/en-US\\/docs\\/Web\\/Media\\/Guides\\/Formats\\/Image_types/);
+ assert.ok(html.includes('https://developer.mozilla.org/en-US/docs/Web/Media/Guides/Formats/Image_types'));
  assert.match(html,/Does Clearcutt upload or store my photo\?/);
  assert.match(html,/Batch processing and a public API are not available/);
- const data=JSON.parse(html.match(/<script type="application\\/ld\\+json">(.*?)<\\/script>/s)[1]);
+ const data=JSON.parse(html.split('<script type="application/ld+json">')[1].split('</script>')[0]);
  const faq=data['@graph'].find(node=>node['@type']==='FAQPage');
  assert.equal(faq.mainEntity.length,9);
  assert.equal((html.match(/<h3>/g)||[]).length,9);
