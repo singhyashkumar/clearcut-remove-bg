@@ -4,7 +4,7 @@ import { existsSync, readFileSync, statSync } from 'node:fs';
 import { pages, enhanceHome, renderPage, robots, sitemap, schema } from '../scripts/seo.ts';
 import { renderTransparentPage } from '../scripts/content/transparent-renderer.ts';
 /** Guides that intentionally carry more than the default five FAQs. */
-const expectedFaqs = slug => (slug === 'remove-background-cars' ? 7 : 5);
+const expectedFaqs = slug => (slug === 'remove-background-cars' ? 7 : slug === 'transparent-background' ? 9 : 5);
 test('search pages have unique canonical URLs, crawlable content and matching sitemap entries',()=>{
  assert.equal(new Set(pages.map(p=>p.slug)).size,pages.length);
  assert.equal(new Set(pages.map(p=>p.title)).size,pages.length);
@@ -649,16 +649,16 @@ test('sitemap publishes one accurate ISO 8601 lastmod for every canonical URL',(
  assert.equal(byPath.get('/remove-background-animals'),'2026-11-14');
  assert.equal(byPath.get('/remove-background-cars'),'2026-11-27T16:36:00Z','the car guide lastmod must be the one-image-per-row gallery redesign instant');
  assert.equal(byPath.get('/photo-ka-background-kaise-hataye'),'2026-11-25T04:22:00Z','the Hinglish guide was content-corrected on 25 November 2026');
- assert.equal(byPath.get('/transparent-background'),'2026-11-29T14:47:00Z','the transparent page lastmod must be the 29 November 2026 landing-page upgrade instant');
+ assert.equal(byPath.get('/transparent-background'),'2026-12-02','the transparent page lastmod must reflect the 2 December 2026 answer and factual-reference update');
  assert.equal(byPath.get('/photo-background-hindi'),'2026-11-25T04:22:00Z','the Hindi guide was content-corrected on 25 November 2026');
  assert.equal(byPath.get('/contact'),'2026-11-13');
  // Page metadata dates also reflect actual content updates.
- const expectedDates={'remove-background-products':'2026-11-20','remove-background-portraits':'2026-11-20','privacy':'2026-11-20','passport-exam-form-white-background':'2026-11-20','amazon-flipkart-meesho-product-white-background':'2026-11-20','remove-background-from-signature-png':'2026-11-20','remove-bg-shutting-down':'2026-11-20','about':'2026-11-22','transparent-background':'2026-11-29','photo-background-hindi':'2026-11-25','photo-ka-background-kaise-hataye':'2026-11-25','remove-background-cars':'2026-11-27','contact':'2026-11-13'};
+ const expectedDates={'remove-background-products':'2026-11-20','remove-background-portraits':'2026-11-20','privacy':'2026-11-20','passport-exam-form-white-background':'2026-11-20','amazon-flipkart-meesho-product-white-background':'2026-11-20','remove-background-from-signature-png':'2026-11-20','remove-bg-shutting-down':'2026-11-20','about':'2026-11-22','transparent-background':'2026-12-02','photo-background-hindi':'2026-11-25','photo-ka-background-kaise-hataye':'2026-11-25','remove-background-cars':'2026-11-27','contact':'2026-11-13'};
  for(const [slug,date] of Object.entries(expectedDates))assert.equal(pages.find(p=>p.slug===slug).lastModified,date,`${slug} page lastModified must reflect its actual content update`);
  // The Hindi guide keeps its original publication date.
  assert.equal(pages.find(p=>p.slug==='photo-background-hindi').datePublished,'2026-11-20');
  // No entry may carry a build-time or future timestamp.
- for(const [,loc,lastmod] of entries)assert.ok(lastmod.slice(0,10)<='2026-11-29',`lastmod ${lastmod} for ${loc} must not be a build or future timestamp`);
+ for(const [,loc,lastmod] of entries)assert.ok(lastmod.slice(0,10)<='2026-12-02',`lastmod ${lastmod} for ${loc} must not be a build or future timestamp`);
 });
 test('sitemap URLs stay canonical and complete',()=>{
  const locs=[...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(match=>match[1]);
@@ -935,4 +935,23 @@ test('the Pages workflow retains the current production release assets for cache
  assert.match(workflow,/17657adc4325ebd94bd5e0be2485b33467e85383/);
  assert.match(workflow,/c10c36bd6f4dcc23f9e49809ae53d3dc21a33f04/);
  assert.match(workflow,/test -f dist\/assets\/index-BVmXH3Zx\.js/);
+});
+
+
+test('transparent background page answers the primary search task and supports its format claims',()=>{
+ const p=pages.find(page=>page.slug==='transparent-background');
+ assert.ok(p,'transparent background page must exist');
+ const html=renderPage(p);
+ assert.match(html,/How to make an image background transparent online/);
+ assert.match(html,/To make a photo background transparent, upload a JPG, PNG or WebP image/);
+ assert.match(html,/Clearcutt is an independent, browser-based transparent background maker/);
+ assert.match(html,/MDN image file type guide/);
+ assert.ok(html.includes('https://developer.mozilla.org/en-US/docs/Web/Media/Guides/Formats/Image_types'));
+ assert.match(html,/Does Clearcutt upload or store my photo\?/);
+ assert.match(html,/Batch processing and a public API are not available/);
+ const data=JSON.parse(html.split('<script type="application/ld+json">')[1].split('</script>')[0]);
+ const faq=data['@graph'].find(node=>node['@type']==='FAQPage');
+ assert.equal(faq.mainEntity.length,9);
+ const faqSection=html.slice(html.indexOf('<section class="faq"'),html.indexOf('</section>',html.indexOf('<section class="faq"')));
+ assert.equal((faqSection.match(/<h3>/g)||[]).length,9);
 });
