@@ -120,26 +120,27 @@ test('original artwork is not reused across sections and borrowed media is absen
 });
 
 
-test('GIF previews animate by default and use still frames for reduced motion', () => {
+test('GIF previews are off by default on normal-motion devices', () => {
   const motion = new EventTarget(); motion.matches = false;
   const image = { dataset: { animationSrc: '/hero.gif', posterSrc: '/hero.jpg' } };
   initHeroAnimation(image, motion);
-  assert.equal(image.src, '/hero.gif');
+  assert.equal(image.src, '/hero.jpg');
   motion.matches = true;
   motion.dispatchEvent(new Event('change'));
   assert.equal(image.src, '/hero.jpg');
 });
 
-test('one gallery motion preference controls the GIF previews', () => {
+test('one gallery motion preference controls previews, which start off by default', () => {
   const motion = new EventTarget(); motion.matches = false;
-  const preference = new EventTarget(); preference.checked = true;
+  const preference = new EventTarget(); preference.checked = false;
   const images = ['hero', 'fern', 'pet'].map(name => ({ dataset: { animationSrc: `/${name}.gif`, posterSrc: `/${name}.jpg` } }));
   for (const image of images) initHeroAnimation(image, motion, preference);
+  assert.deepEqual(images.map(image => image.src), ['/hero.jpg', '/fern.jpg', '/pet.jpg']);
+  assert.equal(preference.checked, false);
+  preference.checked = true; preference.dispatchEvent(new Event('change'));
   assert.deepEqual(images.map(image => image.src), ['/hero.gif', '/fern.gif', '/pet.gif']);
   preference.checked = false; preference.dispatchEvent(new Event('change'));
   assert.deepEqual(images.map(image => image.src), ['/hero.jpg', '/fern.jpg', '/pet.jpg']);
-  preference.checked = true; preference.dispatchEvent(new Event('change'));
-  assert.deepEqual(images.map(image => image.src), ['/hero.gif', '/fern.gif', '/pet.gif']);
 });
 
 test('an animation that fails to load falls back to its poster without an error loop', () => {
