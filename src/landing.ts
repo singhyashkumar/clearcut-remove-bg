@@ -145,7 +145,7 @@ export function initHeroAnimation(image: HTMLImageElement, motion: MediaQueryLis
   let saved: string | null | undefined = null;
   try { saved = storage?.getItem('clearcut-hero-motion'); } catch {}
   const update = () => {
-    const animate = saved === 'on' || (saved !== 'off' && !motion.matches);
+    const animate = saved === 'on';
     if (preference) preference.checked = animate;
     image.src = (animate ? image.dataset.animationSrc : image.dataset.posterSrc)!;
   };
