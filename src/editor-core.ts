@@ -49,7 +49,8 @@ function $<Id extends string>(id: Id): Id extends keyof EditorElements ? EditorE
 }
 
 export function initEditor(): void {
-const canvas=$('canvas'),ctx=canvas.getContext('2d',{willReadFrequently:true})!;\nconst defaultBackground=document.getElementById('workspace')?.dataset.defaultBackground==='white'?'#ffffff':'transparent';
+const canvas=$('canvas'),ctx=canvas.getContext('2d',{willReadFrequently:true})!;
+const defaultBackground=document.getElementById('workspace')?.dataset.defaultBackground==='white'?'#ffffff':'transparent';
 const canvasWrap=$('canvas-wrap'),brushCursor=$('brush-cursor');
 let controller: AbortController | null = null;
 let source: ImageBitmap | null = null, bg: ImageBitmap | null = null;
