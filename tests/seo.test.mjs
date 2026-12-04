@@ -4,7 +4,7 @@ import { existsSync, readFileSync, statSync } from 'node:fs';
 import { pages, enhanceHome, renderPage, robots, sitemap, schema } from '../scripts/seo.ts';
 import { renderTransparentPage } from '../scripts/content/transparent-renderer.ts';
 /** Guides that intentionally carry more than the default five FAQs. */
-const expectedFaqs = slug => (slug === 'remove-background-cars' ? 7 : slug === 'transparent-background' ? 9 : 5);
+const expectedFaqs = slug => (slug === 'remove-background-cars' ? 7 : slug === 'transparent-background' ? 9 : slug === 'passport-exam-form-white-background' ? 6 : 5);
 test('search pages have unique canonical URLs, crawlable content and matching sitemap entries',()=>{
  assert.equal(new Set(pages.map(p=>p.slug)).size,pages.length);
  assert.equal(new Set(pages.map(p=>p.title)).size,pages.length);
@@ -574,7 +574,7 @@ test('evidence images reject invalid definitions instead of rendering broken mar
  assert.ok(valid.includes('width="1" height="1"'),'minimal valid image renders');
 });
 test('generated page CSP allows the Cloudflare beacon and same-origin RUM while keeping restrictive defaults',()=>{
- for(const p of pages.filter(page=>page.slug!=='transparent-background')){
+ for(const p of pages.filter(page=>page.slug!=='transparent-background'&&page.slug!=='passport-exam-form-white-background')){
   const html=renderPage(p);
   const csp=html.match(/http-equiv="Content-Security-Policy" content="([^"]*)"/)[1];
   assert.match(csp,/^default-src 'none'/,'CSP must keep default-src none');
@@ -595,6 +595,24 @@ test('generated page CSP allows the Cloudflare beacon and same-origin RUM while 
   const external=[...new Set([...csp.matchAll(/https?:\/\/[^\s;]+/g)].map(m=>m[0]))];
   assert.deepEqual(external,['https://static.cloudflareinsights.com'],'CSP must open no external source other than the Cloudflare beacon host');
  }
+});
+test('the passport page uses a strict CSP while enabling only its shared on-device editor runtime',()=>{
+ const html=renderPage(pages.find(page=>page.slug==='passport-exam-form-white-background'));
+ const csp=html.match(/http-equiv="Content-Security-Policy" content="([^"]*)"/)[1];
+ assert.match(csp,/^default-src 'none'/);
+ assert.ok(csp.includes("script-src 'self'"));
+ assert.ok(csp.includes("style-src 'self'"));
+ assert.ok(csp.includes("font-src 'self'"));
+ assert.ok(csp.includes("img-src 'self' blob: data:"));
+ assert.ok(csp.includes("worker-src 'self' blob:"));
+ assert.ok(csp.includes("connect-src 'self' blob:"));
+ assert.ok(csp.includes("object-src 'none'"));
+ assert.ok(csp.includes("base-uri 'none'"));
+ assert.ok(csp.includes("form-action 'none'"));
+ assert.ok(csp.includes("https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.0-dev.20260914-8d85527a0/dist/"));
+ assert.ok(csp.includes("https://huggingface.co"));
+ assert.equal(csp.includes("'unsafe-inline'"),false);
+ assert.equal(csp.includes("default-src 'self'"),false);
 });
 test('the transparent landing page CSP scopes the on-device inference runtime without weakening defaults',()=>{
  const html=renderPage(pages.find(page=>page.slug==='transparent-background'));
@@ -734,7 +752,7 @@ test('the four india landing pages are built from the verified content spec with
   assert.equal(p.lang,source.lang);
   assert.equal(p.editorialDate,source.verifiedDate??spec.verifiedDate);
   const html=renderPage(p);
-  assert.ok(html.includes(`<title>${source.title} | Clearcutt</title>`),`${p.slug} rendered title`);
+  assert.ok(html.includes(`<title>${source.title.replaceAll('&','&amp;')} | Clearcutt</title>`),`${p.slug} rendered title`);
    if(p.slug==='passport-exam-form-white-background')assert.ok(html.includes(`<h1 id="p-title">${source.h1}</h1>`),`${p.slug} H1`);
    else assert.ok(html.includes(`<h1>${source.h1}</h1>`),`${p.slug} H1`);
   assert.ok(html.includes(`rel="canonical" href="https://clearcutt.in/${p.slug}/"`));
