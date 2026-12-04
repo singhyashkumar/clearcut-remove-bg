@@ -39,6 +39,10 @@ export function renderPassportPage(options: PassportPageOptions): string {
   const url = `${site}passport-exam-form-white-background/`;
   const pageTitle = `${title} | Clearcutt`;
   const editor = editorMount
+    .replace(
+      '<img id="original" alt="Original photo for comparison" hidden>',
+      '<img id="original" src="/artwork/guides/passport-before.webp" alt="Original photo for comparison" width="480" height="640" loading="lazy" decoding="async" hidden>',
+    )
     .replace('id="workspace" data-mode="upload"', 'id="workspace" data-mode="upload" data-default-background="white"')
     .replace('class="swatch checker selected"', 'class="swatch checker"')
     .replace('class="swatch white"', 'class="swatch white selected"')
