@@ -465,7 +465,7 @@ test('guide pages render responsive lightweight visuals while policy pages stay 
  // The car guide is covered by the dedicated gallery tests below; the transparent
  // landing page places its comparison well below the fold, so it lazy-loads
  // instead of competing for priority (asserted separately after this loop).
- const visualSlugs=['how-to-remove-background','remove-background-products','remove-background-portraits','remove-background-animals','photo-ka-background-kaise-hataye','passport-exam-form-white-background','amazon-flipkart-meesho-product-white-background','remove-background-from-signature-png'];
+ const visualSlugs=['how-to-remove-background','remove-background-products','remove-background-portraits','remove-background-animals','photo-ka-background-kaise-hataye','amazon-flipkart-meesho-product-white-background','remove-background-from-signature-png'];
  for(const slug of visualSlugs){
   const html=renderPage(pages.find(page=>page.slug===slug));
   const figure=html.match(/<figure class="guide-visual">([\s\S]*?)<\/figure>/)?.[1];
@@ -487,8 +487,18 @@ test('guide pages render responsive lightweight visuals while policy pages stay 
  assert.match(tutorial,/<details class="guide-demo">/, 'the main guide must include the optional walkthrough');
  assert.match(tutorial,/src="\/artwork\/guides\/workflow\.gif"[^>]*loading="lazy"/, 'the GIF must lazy-load');
  assert.match(tutorial,/<source media="\(prefers-reduced-motion: reduce\)" srcset="\/artwork\/how-to\/download\.webp">/, 'the walkthrough must have a static reduced-motion fallback');
- const passport=renderPage(pages.find(page=>page.slug==='passport-exam-form-white-background'));
- assert.ok(passport.indexOf('callout-warning')<passport.indexOf('guide-visual'),'the passport warning must appear before its illustration');
+  const passport=renderPage(pages.find(page=>page.slug==='passport-exam-form-white-background'));
+  assert.match(passport,/data-default-background="white"/,'passport editor must default to a white background after processing');
+  assert.match(passport,/class="swatch white selected"/,'the white swatch must be selected by default');
+  assert.match(passport,/class="primary jpg-download" id="download-jpg">Download JPG/,'JPG must be the primary export for application photos');
+  assert.match(passport,/<details class="jpg-size" open>/,'JPG file-size and dimension controls must be expanded');
+  assert.match(passport,/id="jpg-width"/);assert.match(passport,/id="jpg-max-kb"/);
+  assert.ok(passport.indexOf('id="workspace"')<passport.indexOf('id="passport-photo-rules"'),'the live uploader must appear before the compliance warning');
+  assert.ok(passport.includes('src="/artwork/guides/passport-before.webp"')&&passport.includes('src="/artwork/guides/passport-after.webp"'),'large before-and-after visual panels must render');
+  assert.ok(passport.includes('Illustrative artwork only. It is not a real applicant photo'),'generated comparison art must not look like an official acceptance sample');
+  const passportCss=readFileSync(new URL('../src/transparent.css',import.meta.url),'utf8');
+  assert.match(passportCss,/\.p-showcase-grid\{display:grid;grid-template-columns:minmax\(0,1fr\) 25px minmax\(0,1fr\)/,'desktop visual panels must sit side by side');
+  assert.match(passportCss,/\.p-showcase-grid\{grid-template-columns:minmax\(0,1fr\)/,'mobile visual panels must stack vertically');
 });
 test('guide media stays inside its explicit transfer budget',()=>{
  for(const name of ['workflow','transparency','products','portraits','animals','cars','passport','signature']){
@@ -639,9 +649,10 @@ test('sitemap publishes one accurate ISO 8601 lastmod for every canonical URL',(
  for(const [path,lastmod] of byPath)assert.match(lastmod,/^(?:\d{4}-\d{2}-\d{2}|\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z)$/,`${path} lastmod must be ISO 8601 (date or UTC date-time), got ${lastmod}`);
  // URLs whose meaningful content changed in the 20 November 2026 accuracy update
  // (squash commit 507a76e, 2026-11-20T17:41:15Z) carry that actual UTC instant.
- for(const slug of ['remove-background-products','remove-background-portraits','privacy','passport-exam-form-white-background','amazon-flipkart-meesho-product-white-background','remove-background-from-signature-png','remove-bg-shutting-down']){
+ for(const slug of ['remove-background-products','remove-background-portraits','privacy','amazon-flipkart-meesho-product-white-background','remove-background-from-signature-png','remove-bg-shutting-down']){
   assert.equal(byPath.get(`/${slug}`),'2026-11-20T17:41:15Z',`${slug} lastmod must be the 20 November 2026 update instant`);
  }
+ assert.equal(byPath.get('/passport-exam-form-white-background'),'2026-12-04','passport page lastmod must reflect the 4 December 2026 redesign');
  assert.equal(byPath.get('/about'),'2026-11-22T08:40:02Z','about lastmod must be the documentation-alignment instant');
  // Pages with no meaningful change keep their already accurate date-only values
  // and are never falsely marked as freshly updated.
@@ -653,12 +664,12 @@ test('sitemap publishes one accurate ISO 8601 lastmod for every canonical URL',(
  assert.equal(byPath.get('/photo-background-hindi'),'2026-11-25T04:22:00Z','the Hindi guide was content-corrected on 25 November 2026');
  assert.equal(byPath.get('/contact'),'2026-11-13');
  // Page metadata dates also reflect actual content updates.
- const expectedDates={'remove-background-products':'2026-11-20','remove-background-portraits':'2026-11-20','privacy':'2026-11-20','passport-exam-form-white-background':'2026-11-20','amazon-flipkart-meesho-product-white-background':'2026-11-20','remove-background-from-signature-png':'2026-11-20','remove-bg-shutting-down':'2026-11-20','about':'2026-11-22','transparent-background':'2026-12-02','photo-background-hindi':'2026-11-25','photo-ka-background-kaise-hataye':'2026-11-25','remove-background-cars':'2026-11-27','contact':'2026-11-13'};
+ const expectedDates={'remove-background-products':'2026-11-20','remove-background-portraits':'2026-11-20','privacy':'2026-11-20','passport-exam-form-white-background':'2026-12-04','amazon-flipkart-meesho-product-white-background':'2026-11-20','remove-background-from-signature-png':'2026-11-20','remove-bg-shutting-down':'2026-11-20','about':'2026-11-22','transparent-background':'2026-12-02','photo-background-hindi':'2026-11-25','photo-ka-background-kaise-hataye':'2026-11-25','remove-background-cars':'2026-11-27','contact':'2026-11-13'};
  for(const [slug,date] of Object.entries(expectedDates))assert.equal(pages.find(p=>p.slug===slug).lastModified,date,`${slug} page lastModified must reflect its actual content update`);
  // The Hindi guide keeps its original publication date.
  assert.equal(pages.find(p=>p.slug==='photo-background-hindi').datePublished,'2026-11-20');
  // No entry may carry a build-time or future timestamp.
- for(const [,loc,lastmod] of entries)assert.ok(lastmod.slice(0,10)<='2026-12-02',`lastmod ${lastmod} for ${loc} must not be a build or future timestamp`);
+ for(const [,loc,lastmod] of entries)assert.ok(lastmod.slice(0,10)<='2026-12-04',`lastmod ${lastmod} for ${loc} must not be a build or future timestamp`);
 });
 test('sitemap URLs stay canonical and complete',()=>{
  const locs=[...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(match=>match[1]);
@@ -850,7 +861,8 @@ test('india pages render the passport warning before editing steps, callouts, ci
   assert.ok(contextual.length>=2,`${p.slug} must render its contextual links`);
   for(const href of contextual)assert.ok(pages.some(target=>`/${target.slug}/`===href)||href==='/#plans'||href==='/#workspace'||href==='/privacy/',`${p.slug} contextual link ${href} must target a real page`);
   const cta=page.match(/<a class="cta" href="\/#workspace">([^<]+) →<\/a>/);
-  assert.ok(cta&&cta[1].length>10,`${p.slug} primary CTA must use its anchor text`);
+   if(p.slug==='passport-exam-form-white-background')assert.match(page,/<a class="p-final-button" href="#workspace">/,'passport page CTA must return to the live editor');
+   else assert.ok(cta&&cta[1].length>10,`${p.slug} primary CTA must use its anchor text`);
   const data=JSON.parse([...page.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/gs)].map(m=>m[1])[0]);
   assert.equal(data.inLanguage,p.lang,`${p.slug} schema inLanguage`);
  }
@@ -858,18 +870,23 @@ test('india pages render the passport warning before editing steps, callouts, ci
 test('india page FAQs stay a 1:1 match between visible HTML and FAQPage schema',()=>{
  for(const p of pages.filter(page=>page.india)){
   const html=renderPage(p);
-  const data=JSON.parse([...html.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/gs)].map(m=>m[1])[0]);
-  const faqGraph=data['@graph'];
-  assert.equal(faqGraph.length,1,`${p.slug} one @graph FAQPage`);
-  assert.equal(faqGraph[0].mainEntity.length,5,`${p.slug} five schema FAQs`);
-  const sectionStart=html.indexOf('<section class="faq"');
+  const data=JSON.parse([...html.matchAll(/<script type="application\\/ld\\+json">(.*?)<\\/script>/gs)].map(m=>m[1])[0]);
+  const faqNode=data['@graph'].find(node=>node['@type']==='FAQPage');
+  assert.ok(faqNode,`${p.slug} must include an FAQPage node alongside additional structured data`);
+  const expectedCount=p.slug==='passport-exam-form-white-background'?6:5;
+  assert.equal(faqNode.mainEntity.length,expectedCount,`${p.slug} schema FAQ count`);
+  const sectionStart=html.indexOf(p.slug==='passport-exam-form-white-background'?'<section class="p-faq"':'<section class="faq"');
   const sectionEnd=html.indexOf('</section>',sectionStart);
-  const visibleQuestions=[...html.slice(sectionStart,sectionEnd).matchAll(/<h3>(.*?)<\/h3>/g)].map(m=>m[1]);
-  assert.equal(visibleQuestions.length,5,`${p.slug} five visible questions`);
+  const faqHtml=html.slice(sectionStart,sectionEnd);
+  const visibleQuestions=p.slug==='passport-exam-form-white-background'
+   ?[...faqHtml.matchAll(/<summary>(.*?)<\\/summary>/g)].map(m=>m[1])
+   :[...faqHtml.matchAll(/<h3>(.*?)<\\/h3>/g)].map(m=>m[1]);
+  assert.equal(visibleQuestions.length,expectedCount,`${p.slug} visible FAQ count`);
   const esc=v=>v.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;');
-  assert.deepEqual(visibleQuestions,faqGraph[0].mainEntity.map(f=>esc(f.name)),`${p.slug} visible questions match schema in order`);
-  for(const item of faqGraph[0].mainEntity){
-   assert.ok(html.includes(`<h3>${esc(item.name)}</h3>`),`${p.slug} visible question rendered`);
+  assert.deepEqual(visibleQuestions,faqNode.mainEntity.map(f=>esc(f.name)),`${p.slug} visible questions match schema in order`);
+  for(const item of faqNode.mainEntity){
+   if(p.slug==='passport-exam-form-white-background')assert.ok(faqHtml.includes(`<summary>${esc(item.name)}</summary>`),`${p.slug} visible question rendered`);
+   else assert.ok(html.includes(`<h3>${esc(item.name)}</h3>`),`${p.slug} visible question rendered`);
    assert.ok(html.includes(esc(item.acceptedAnswer.text).slice(0,60)),`${p.slug} visible answer rendered`);
   }
   assert.equal(JSON.stringify(data).includes('aggregateRating'),false);
