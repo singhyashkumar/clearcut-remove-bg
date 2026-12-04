@@ -731,7 +731,8 @@ test('the four india landing pages are built from the verified content spec with
   assert.equal(p.editorialDate,spec.verifiedDate);
   const html=renderPage(p);
   assert.ok(html.includes(`<title>${source.title} | Clearcutt</title>`),`${p.slug} rendered title`);
-  assert.ok(html.includes(`<h1>${source.h1}</h1>`),`${p.slug} H1`);
+   if(p.slug==='passport-exam-form-white-background')assert.ok(html.includes(`<h1 id="p-title">${source.h1}</h1>`),`${p.slug} H1`);
+   else assert.ok(html.includes(`<h1>${source.h1}</h1>`),`${p.slug} H1`);
   assert.ok(html.includes(`rel="canonical" href="https://clearcutt.in/${p.slug}/"`));
   assert.equal(html.match(/<html lang="([^"]*)"/)[1],source.lang);
   assert.ok(html.includes(`Editorially checked on ${spec.verifiedDate}`),`${p.slug} editorial checked date`);
