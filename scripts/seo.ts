@@ -188,7 +188,7 @@ const renderIndiaSection=(section: IndiaSection)=>{
  if(section.callout)parts.push(`<aside class="callout callout-${escape(section.callout.level)}" role="note"><p>${mdProse(section.callout.text)}</p></aside>`);
  for(const paragraph of section.paragraphs||[])parts.push(`<p>${mdProse(paragraph)}</p>`);
  if(section.bullets){
-  if(section.id==='clearcut-white-background-workflow')parts.push(`<ol class="p-howto-list">${section.bullets.map(bullet=>`<li>${mdProse(bullet.replace(/^\d+\.\s*/,''))}</li>`).join('')}</ol>`);
+  if(section.id==='clearcut-white-background-workflow')parts.push(`<ol class="p-howto-list">${section.bullets.map(bullet=>`<li>${mdProse(bullet.replace(/^[0-9]+[.] /,''))}</li>`).join('')}</ol>`);
   else if(section.id==='portal-rules-vary-by-notification')parts.push(`<ul class="p-portal-grid">${section.bullets.map(bullet=>`<li>${mdProse(bullet)}</li>`).join('')}</ul>`);
   else if(section.id==='live-photo-white-background-fix')parts.push(`<ul class="p-live-tips">${section.bullets.map(bullet=>`<li>${mdProse(bullet)}</li>`).join('')}</ul>`);
   else parts.push(`<ul>${section.bullets.map(bullet=>`<li>${mdProse(bullet)}</li>`).join('')}</ul>`);
