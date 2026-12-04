@@ -16,6 +16,7 @@ type IndiaSource = {
  sections: IndiaSection[];
  contextualLinks?: ContextualLink[];
  faqs?: { question: string; answer: string }[];
+ verifiedDate?: string;
 };
 type PageFields = {
  slug: string; title: string; description: string; metaTitle: string; h1: string; lang: string;
@@ -35,6 +36,7 @@ import { resolve } from 'node:path';
 import { carPage } from './content/car-page.ts';
 import { transparentPage } from './content/transparent-page.ts';
 import { renderTransparentPage } from './content/transparent-renderer.ts';
+import { renderPassportPage } from './content/passport-renderer.ts';
 import { renderCarGallery, carPrimaryImage } from './content/car-examples.ts';
 import { comparisonStylesheet } from './content/guide-styles.ts';
 import { hindiDescription, hindiFaqs, hindiSections, hindiSlug, hindiTitle, hinglishSlug } from './content/hindi-page.ts';
@@ -173,7 +175,7 @@ const mdProse = (value: string) => {
 const indiaDoc: { siteOrigin: string; verifiedDate: string; pages: IndiaSource[] } = JSON.parse(readFileSync(new URL('../docs/seo/india-page-content.json',import.meta.url),'utf8'));
 if(indiaDoc.siteOrigin!==site)throw new Error('india-page-content.json siteOrigin must match the site origin');
 const indiaReferenceLinks: Record<string, readonly [string, string]> ={'REPO-INPUT-LIMITS':['Clearcutt input requirements','/how-to-remove-background/'],'REPO-MODELS-RUNTIME':['Clearcutt model and runtime notes','/how-to-remove-background/'],'REPO-EDITOR-EXPORT':['Clearcutt editor and export notes','/how-to-remove-background/'],'REPO-PLATFORM-LIMITS':['Clearcutt platform support notes','/about/'],'REPO-PRIVACY-NETWORK':['Clearcutt privacy policy','/privacy/'],'REPO-PLANS-LIMITS':['Clearcutt pricing and plans','/#plans']};
-const indiaExternalLinks: Record<string, readonly [string, string]> ={'SRC-PASSPORT-ICAO':['Passport Seva ICAO photograph guidelines','https://mportal.passportindia.gov.in/pdf/Guidelines_for_ICAO_Compliant_Photographs_for_Passport_Applications.pdf'],'SRC-PASSPORT-BOOKLET':['Passport Seva application instruction booklet','https://www.passportindia.gov.in/AppOnlineProject/pdf/ApplicationformInstructionBooklet-V3.0.pdf'],'SRC-UPSC-CAF-2026':['UPSC 2026 examination notices','https://www.upsc.gov.in/sites/default/files/ExamNotifi_CAPF_AC_Exam_2026_Eng_20022026.pdf'],'SRC-UPSC-ESE-2026':['UPSC Engineering Services 2026 notice','https://www.upsc.gov.in/sites/default/files/Notif-ESEP-26-Engl.pdf'],'SRC-SSC-CAPF-2026':['SSC SI in Delhi Police and CAPF 2026 notice','https://ssc.gov.in/api/attachment/uploads/masterData/NoticeBoards/Notice_of_adv_capf_2026.pdf'],'SRC-SSC-SCRIBE-OTR':['SSC scribe one-time registration','https://ssc.gov.in/candidate-portal/one-time-registration/scribe-otr-details'],'SRC-IBPS-PO-XVI-2026':['IBPS CRP PO/MT-XVI notification','https://www.ibps.in/wp-content/uploads/Detailed-Notification_CRP-PO-XVI_Final_V1_30.06.2026.pdf'],'SRC-IBPS-REGIONAL-SCAN':['IBPS photograph and signature scanning guidelines','https://ibpsreg.ibps.in/riicosep25/uploads/loadpdf.php?file=k7m5p+fQ15e6w9TW0NzK2pubmdWyp5rXppSo3aRx&t=1LHArOLA2di0yczXwNDa083LmNWypw%3D%3D'],'SRC-NTA-UGCNET-2025':['NTA UGC-NET June 2025 bulletin','https://ugcnet.nta.ac.in/images/information-bulletin-for-ugc-net-june-2025-16042025.pdf'],'SRC-AMAZON-IN-IMAGES':['Amazon India seller guide','https://sell.amazon.in/beginners-guide'],'SRC-FLIPKART-LISTING':['Flipkart Seller Hub listing guide','https://seller.flipkart.com/seller-blog/how-to-list-products-on-flipkart'],'SRC-FLIPKART-FASHION':['Flipkart fashion photography guide','https://seller.flipkart.com/seller-blog/ecommerce-fashion-photography'],'SRC-MEESHO-CATALOG':['Meesho supplier catalog guides','https://supplier.meesho.com/sell-online/accessories'],'SRC-MYNTRA-CATALOG':['Myntra Seller University cataloging guidelines','https://seller-university.myntra.com/listing-and-cataloging/']};
+const indiaExternalLinks: Record<string, readonly [string, string]> ={'SRC-SSC-LIVE-CAPTURE-2026':['SSC 2026 live-photo capture instructions','https://ssc.gov.in/api/attachment/uploads/masterData/NoticeBoards/Notice_of_STENO-LDC_2026.pdf'],'SRC-IBPS-CALENDAR-2026':['IBPS 2026–27 photo upload and live-capture calendar','https://www.ibps.in/wp-content/uploads/IBPS_CALENDAR_2026-27_final.pdf'],'SRC-PASSPORT-ICAO':['Passport Seva ICAO photograph guidelines','https://mportal.passportindia.gov.in/pdf/Guidelines_for_ICAO_Compliant_Photographs_for_Passport_Applications.pdf'],'SRC-PASSPORT-BOOKLET':['Passport Seva application instruction booklet','https://www.passportindia.gov.in/AppOnlineProject/pdf/ApplicationformInstructionBooklet-V3.0.pdf'],'SRC-UPSC-CAF-2026':['UPSC 2026 examination notices','https://www.upsc.gov.in/sites/default/files/ExamNotifi_CAPF_AC_Exam_2026_Eng_20022026.pdf'],'SRC-UPSC-ESE-2026':['UPSC Engineering Services 2026 notice','https://www.upsc.gov.in/sites/default/files/Notif-ESEP-26-Engl.pdf'],'SRC-SSC-CAPF-2026':['SSC SI in Delhi Police and CAPF 2026 notice','https://ssc.gov.in/api/attachment/uploads/masterData/NoticeBoards/Notice_of_adv_capf_2026.pdf'],'SRC-SSC-SCRIBE-OTR':['SSC scribe one-time registration','https://ssc.gov.in/candidate-portal/one-time-registration/scribe-otr-details'],'SRC-IBPS-PO-XVI-2026':['IBPS CRP PO/MT-XVI notification','https://www.ibps.in/wp-content/uploads/Detailed-Notification_CRP-PO-XVI_Final_V1_30.06.2026.pdf'],'SRC-IBPS-REGIONAL-SCAN':['IBPS photograph and signature scanning guidelines','https://ibpsreg.ibps.in/riicosep25/uploads/loadpdf.php?file=k7m5p+fQ15e6w9TW0NzK2pubmdWyp5rXppSo3aRx&t=1LHArOLA2di0yczXwNDa083LmNWypw%3D%3D'],'SRC-NTA-UGCNET-2025':['NTA UGC-NET June 2025 bulletin','https://ugcnet.nta.ac.in/images/information-bulletin-for-ugc-net-june-2025-16042025.pdf'],'SRC-AMAZON-IN-IMAGES':['Amazon India seller guide','https://sell.amazon.in/beginners-guide'],'SRC-FLIPKART-LISTING':['Flipkart Seller Hub listing guide','https://seller.flipkart.com/seller-blog/how-to-list-products-on-flipkart'],'SRC-FLIPKART-FASHION':['Flipkart fashion photography guide','https://seller.flipkart.com/seller-blog/ecommerce-fashion-photography'],'SRC-MEESHO-CATALOG':['Meesho supplier catalog guides','https://supplier.meesho.com/sell-online/accessories'],'SRC-MYNTRA-CATALOG':['Myntra Seller University cataloging guidelines','https://seller-university.myntra.com/listing-and-cataloging/']};
 const citationFor=(id: string)=>{
  const internal=indiaReferenceLinks[id];
  if(internal)return `<a class="citation" href="${internal[1]}">${escape(internal[0])}</a>`;
@@ -198,7 +200,7 @@ const renderIndiaSection=(section: IndiaSection)=>{
 // brand-spelling sweep then; its genuine content correction is dated separately
 // below (25 November JPG-export accuracy fix), as are other page-specific dates.
 const indiaContentUpdate = new Set(['passport-exam-form-white-background','amazon-flipkart-meesho-product-white-background','remove-background-from-signature-png']);
-const indiaCorrectionDates: Record<string, string> = {'photo-ka-background-kaise-hataye': contentCorrectionDate};
+const indiaCorrectionDates: Record<string, string> = {'photo-ka-background-kaise-hataye': contentCorrectionDate,'passport-exam-form-white-background':'2026-12-04'};
 const indiaPages=indiaDoc.pages.map((page): Page =>{
  const existingSlugs=new Set(legacyPages.map(p=>p.slug));
  if(existingSlugs.has(page.slug))throw new Error(`India page ${page.slug} collides with an existing page`);
@@ -214,9 +216,10 @@ const indiaPages=indiaDoc.pages.map((page): Page =>{
  }
  const renderedSections=page.sections.map(section=>renderIndiaSection({...section,contextualLinks:bySection.get(section.id)||[]})).join('');
  const faqs=(page.faqs||[]).map((f): GuideFaq =>[f.question,sanitizeProse(f.answer)]);
- if(faqs.length!==5)throw new Error(`India page ${page.slug} must expose exactly five FAQs`);
+ const expectedFaqCount=page.slug==='passport-exam-form-white-background'?6:5;
+ if(faqs.length!==expectedFaqCount)throw new Error(`India page ${page.slug} must expose exactly ${expectedFaqCount} FAQs`);
  const primaryCta=(page.contextualLinks||[]).find(l=>l.placement==='primary-cta');
- return {slug:page.slug,title:page.title,metaTitle:page.title,description:page.description,h1:page.h1,lead:mdProse(page.lead),lang:page.lang,explicitLang:true,faqs,india:true,sections:page.sections,indiaBody:renderedSections,indiaCta:primaryCta?primaryCta.anchorText:'Open the free background remover',editorialDate:indiaDoc.verifiedDate,lastModified:indiaCorrectionDates[page.slug] ?? (indiaContentUpdate.has(page.slug)?contentUpdateDate:releaseDate),isGuide:true};
+ return {slug:page.slug,title:page.title,metaTitle:page.title,description:page.description,h1:page.h1,lead:mdProse(page.lead),lang:page.lang,explicitLang:true,faqs,india:true,sections:page.sections,indiaBody:renderedSections,indiaCta:primaryCta?primaryCta.anchorText:'Open the free background remover',editorialDate:page.verifiedDate ?? indiaDoc.verifiedDate,lastModified:indiaCorrectionDates[page.slug] ?? (indiaContentUpdate.has(page.slug)?contentUpdateDate:releaseDate),isGuide:true};
 });
 const newsPages: Page[] = [{
  slug:'remove-bg-shutting-down',
@@ -332,6 +335,7 @@ export function renderPage(p: Page) {
  // exclusively by renderTransparentPage (byte-parity duplication deliberately
  // removed; tests/seo.test.mjs now asserts the page's SEO structure directly).
  if(p.slug==='transparent-background')return renderTransparentPage({linksHtml:links(),lastModified:p.lastModified});
+ if(p.slug==='passport-exam-form-white-background'&&p.india)return renderPassportPage({title:p.title,description:p.description,h1:p.h1,lead:p.lead,lastModified:p.lastModified,editorialDate:p.editorialDate,indiaBody:p.indiaBody,faqs:p.faqs,linksHtml:links()});
  const stylesheet = ['remove-background-cars'].includes(p.slug) ? comparisonStylesheet : '/seo.css';
  const sharedHtml=protectEmails(renderPageBase(p))
   .replace('property="og:site_name" content="Clearcutt Remove BG"','property="og:site_name" content="Clearcutt"')
@@ -377,7 +381,7 @@ export const sitemapLastmod: Record<string, string> = {
  'remove-background-portraits': contentUpdateInstant,
  'about': docsUpdateInstant,
  'privacy': contentUpdateInstant,
- 'passport-exam-form-white-background': contentUpdateInstant,
+ 'passport-exam-form-white-background': '2026-12-04',
  'amazon-flipkart-meesho-product-white-background': contentUpdateInstant,
  'remove-background-from-signature-png': contentUpdateInstant,
  'remove-bg-shutting-down': contentUpdateInstant,
@@ -395,11 +399,13 @@ const assets=readdirSync(resolve(outDir,'assets'));
 const editorJs=assets.filter(file=>/^transparent-editor-[A-Za-z0-9_-]+\.js$/.test(file));
 const editorCss=assets.filter(file=>/^transparent-editor-[A-Za-z0-9_-]+\.css$/.test(file));
 if(editorJs.length!==1||editorCss.length!==1)throw new Error(`Expected exactly one transparent-editor JS and CSS bundle, got ${JSON.stringify({editorJs,editorCss})}`);
-const transparentPath=resolve(outDir,'transparent-background','index.html');
-let transparentHtml=readFileSync(transparentPath,'utf8');
-for(const [placeholder,bundle] of [['/assets/transparent-editor.js',editorJs[0]],['/assets/transparent-editor.css',editorCss[0]]] as const){
- if(!transparentHtml.includes(placeholder))throw new Error(`Transparent page is missing the ${placeholder} placeholder`);
- transparentHtml=transparentHtml.replace(placeholder,`/assets/${bundle}`);
-}
-writeFileSync(transparentPath,transparentHtml);}};}
+for(const slug of ['transparent-background','passport-exam-form-white-background']){
+ const pagePath=resolve(outDir,slug,'index.html');
+ let pageHtml=readFileSync(pagePath,'utf8');
+ for(const [placeholder,bundle] of [['/assets/transparent-editor.js',editorJs[0]],['/assets/transparent-editor.css',editorCss[0]]] as const){
+  if(!pageHtml.includes(placeholder))throw new Error(`Interactive page ${slug} is missing the ${placeholder} placeholder`);
+  pageHtml=pageHtml.replace(placeholder,`/assets/${bundle}`);
+ }
+ writeFileSync(pagePath,pageHtml);
+}}};}
 
