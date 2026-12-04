@@ -498,7 +498,7 @@ test('guide pages render responsive lightweight visuals while policy pages stay 
   assert.ok(passport.includes('Illustrative artwork only. It is not a real applicant photo'),'generated comparison art must not look like an official acceptance sample');
   const passportCss=readFileSync(new URL('../public/passport-page.css',import.meta.url),'utf8');
   assert.match(passportCss,/\.p-showcase-grid\{display:grid;grid-template-columns:minmax\(0,1fr\) 25px minmax\(0,1fr\)/,'desktop visual panels must sit side by side');
-  assert.match(passportCss,/\.p-showcase-grid\{grid-template-columns:minmax\(0,1fr\)/,'mobile visual panels must stack vertically');
+  assert.match(passportCss,/\.p-showcase-grid\{display:flex;flex-direction:column/,'mobile visual panels must stack vertically');
 });
 test('guide media stays inside its explicit transfer budget',()=>{
  for(const name of ['workflow','transparency','products','portraits','animals','cars','passport','signature']){
