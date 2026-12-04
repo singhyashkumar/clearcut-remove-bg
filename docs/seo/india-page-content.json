@@ -164,12 +164,12 @@
       "slug": "passport-exam-form-white-background",
       "canonicalUrl": "https://clearcutt.in/passport-exam-form-white-background/",
       "lang": "en",
-      "title": "Passport and Exam Form White Background Guide",
-      "renderedTitle": "Passport and Exam Form White Background Guide | Clearcutt",
-      "description": "Check Passport Seva, UPSC, SSC, IBPS and NTA photo rules before editing. Add a #ffffff white background locally in Clearcutt where allowed.",
-      "h1": "White Background for Passport and Indian Exam Form Photos: Rules and Limits",
-      "lead": "Read your official portal instructions before editing any ID or application portrait: some authorities prohibit software-edited photographs or capture live webcam photos during registration. Where background cleanup is allowed, Clearcutt can place your portrait on solid white (#ffffff) locally in your browser without uploading your photo, then download a JPG. Set a maximum JPG size in KB if needed. Enter the required width and height in pixels when the notice specifies them.",
-      "uniqueIntent": "Indian passport and competitive-exam applicants checking whether and how they can put an application portrait on a plain white (#ffffff) background while respecting official non-alteration rules, live-photo mandates, and JPG export and external sizing steps.",
+      "title": "Passport & Exam Photo White Background Maker | Clearcutt",
+      "renderedTitle": "Passport & Exam Photo White Background Maker | Clearcutt",
+      "description": "Make passport and exam photos pure white (#ffffff) in your browser—only where allowed. Set JPG pixels and KB locally; no uploads or watermark.",
+      "h1": "Free White Background Maker for Passport & Exam Photos",
+      "lead": "Need a white background for an exam-form photo? Clearcutt can create a solid #ffffff background and export a JPG with specified pixel dimensions and a maximum KB limit, right in your browser. Use this only when the current official instructions permit an edited upload. Some passport and exam workflows require unaltered originals or a separate live camera capture.",
+      "uniqueIntent": "Indian passport and competitive-exam applicants who need to understand live-capture versus uploaded-photo rules and, only where permitted, prepare a white-background JPG with the dimensions and KB limit required by their current notice.",
       "cannibalizationBoundary": {
         "versusHomepage": "Homepage (/) targets general commercial background removal; this page addresses Indian government/exam portrait compliance boundaries and white-background preparation.",
         "versusExistingGuides": "Leaves creative/profile portrait editing to /remove-background-portraits/ and delegates handwritten ink signature rules to /remove-background-from-signature-png/."
@@ -193,6 +193,24 @@
             "SRC-UPSC-CAF-2026",
             "SRC-IBPS-PO-XVI-2026",
             "SRC-NTA-UGCNET-2025"
+          ]
+        },
+        {
+          "id": "live-photo-white-background-fix",
+          "heading": "Fix “Live Photo Does Not Have White Background” Errors",
+          "paragraphs": [
+            "To fix a “Live Photo Does Not Have White Background” message, retake the live capture in front of a plain white wall with even lighting and no background shadow. Keep the camera at eye level, look straight ahead and centre your face. Do not submit an edited image in place of a required live camera capture."
+          ],
+          "bullets": [
+            "Use a plain, evenly lit background and avoid shadows behind your head.",
+            "Place the camera at eye level; face it directly and keep your full face within the portal's capture frame.",
+            "Follow the notice about spectacles, caps and masks. Some SSC workflows prohibit them during capture.",
+            "If the portal requires a live photo, capture it inside the application flow. Do not photograph a printout or show an existing portrait to the webcam."
+          ],
+          "sourceIds": [
+            "SRC-SSC-LIVE-CAPTURE-2026",
+            "SRC-UPSC-CAF-2026",
+            "SRC-IBPS-PO-XVI-2026"
           ]
         },
         {
@@ -223,11 +241,11 @@
             "When you are preparing an ID, college, office, or form portrait whose rules permit replacing a distracting home backdrop, start with a sharp, front-facing photo taken at eye level in even lighting, with both ears visible and no harsh face shadows or eyeglass glare. Clearcutt edits only the background mask—it does not relight faces, remove spectacle reflections, or retouch clothing."
           ],
           "bullets": [
-            "1. Open Clearcutt on desktop Chrome or Edge (Android Chrome runs the 98 MB Standard model by default and has worked in user testing, though low-memory phones can fail; iOS/iPadOS and HEIC are unsupported).",
-            "2. Select, drop, or paste your JPG, PNG, or WebP portrait (up to 20 MB and 25 megapixels). Your photo stays in local browser memory and is never uploaded to Clearcutt's backend.",
-            "3. After the 512px AI mask finishes (about 98 MB model download on first Standard run, or up to 473 MB in Detailed mode), click the White background swatch to fill the backdrop with pure #ffffff (RGB 255, 255, 255).",
-            "4. Toggle between 'Result' and 'Original'. Use 'Restore' and 'Erase' (5–150 px brush; multi-step 'Undo' and 'Reset cutout' available) to clean stray hair, ear contours, and dark collar edges.",
-            "5. Leave 'Trim empty edges' UNCHECKED, then click 'Download PNG'. Checking 'Trim empty edges' crops tightly to the subject's outer edge with zero head or shoulder margin—even when White (#ffffff) is selected."
+            "1. Open Clearcutt in desktop Chrome or Edge. Android Chrome may work on supported devices; low-memory phones can fail, and iOS/iPadOS and HEIC are unsupported.",
+            "2. Select, drop or paste a JPG, PNG or WebP portrait up to 20 MB and 25 megapixels. Your selected photo stays in local browser memory and is never uploaded to Clearcutt's backend.",
+            "3. Let the 512px AI mask finish. The White background is preselected on this page and fills the backdrop with pure #ffffff (RGB 255, 255, 255). This changes only the background; it does not relight faces or remove glare.",
+            "4. Compare Result and Original. Use Restore and Erase (5–150 px brush), Undo and Reset cutout to correct hair, ears, glasses and collar edges.",
+            "5. Leave Trim empty edges unchecked to preserve head and shoulder margin. Set both JPG pixel dimensions if required, optionally set a maximum KB limit, then choose Download JPG. Use PNG only when the receiving workflow specifically asks for PNG."
           ],
           "sourceIds": [
             "REPO-INPUT-LIMITS",
@@ -272,8 +290,8 @@
           ]
         },
         {
-          "question": "Can Clearcutt export a 20 KB to 50 KB JPG or crop to 3.5 x 4.5 cm?",
-          "answer": "Set the maximum to 50 KB before downloading JPG. Check that the file also meets any required 20 KB minimum. Enter exact pixel dimensions if specified. Use a separate image utility if the notice requires a physical print size or DPI.",
+          "question": "How do I set the required JPG dimensions and KB size?",
+          "answer": "In the editor, open Set JPG dimensions and enter both pixel values from your current notice. Open Limit JPG file size to set a maximum KB value. Clearcutt preserves the requested dimensions and may ask you to raise the KB limit if the file cannot meet both settings. It does not set physical print size or DPI metadata.",
           "sourceIds": [
             "REPO-EDITOR-EXPORT"
           ]
@@ -291,6 +309,10 @@
           "sourceIds": [
             "REPO-PRIVACY-NETWORK"
           ]
+        },
+        {
+          "question": "How do I fix a live photo does not have white background error?",
+          "answer": "Retake the live photo in front of a plain white wall with even lighting and no background shadow. Keep the camera at eye level and follow the portal's instructions for framing, glasses, caps and masks. A live-capture requirement cannot be replaced with an edited upload."
         }
       ],
       "contextualLinks": [
@@ -333,7 +355,8 @@
         "SRC-SSC-SCRIBE-OTR",
         "SRC-IBPS-PO-XVI-2026",
         "SRC-NTA-UGCNET-2025"
-      ]
+      ],
+      "verifiedDate": "2026-12-04"
     },
     {
       "slug": "amazon-flipkart-meesho-product-white-background",
