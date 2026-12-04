@@ -269,7 +269,7 @@ test('the transparent landing page mounts the shared editor with upload, process
  assert.match(html,/<script type="module" src="\/assets\/transparent-editor\.js"><\/script>/);
 });
 test('the transparent hero gives the workspace the full row while processing or editing',()=>{
- const css=readFileSync(new URL('../public/passport-page.css',import.meta.url),'utf8');
+ const css=readFileSync(new URL('../src/transparent.css',import.meta.url),'utf8');
  const core=readFileSync(new URL('../src/editor-core.ts',import.meta.url),'utf8');
  // editor-core drives the state: it must keep switching data-mode between the
  // three values the layout reacts to.
@@ -496,7 +496,7 @@ test('guide pages render responsive lightweight visuals while policy pages stay 
   assert.ok(passport.indexOf('id="workspace"')<passport.indexOf('id="passport-photo-rules"'),'the live uploader must appear before the compliance warning');
   assert.ok(passport.includes('src="/artwork/guides/passport-before.webp"')&&passport.includes('src="/artwork/guides/passport-after.webp"'),'large before-and-after visual panels must render');
   assert.ok(passport.includes('Illustrative artwork only. It is not a real applicant photo'),'generated comparison art must not look like an official acceptance sample');
-  const passportCss=readFileSync(new URL('../src/transparent.css',import.meta.url),'utf8');
+  const passportCss=readFileSync(new URL('../public/passport-page.css',import.meta.url),'utf8');
   assert.match(passportCss,/\.p-showcase-grid\{display:grid;grid-template-columns:minmax\(0,1fr\) 25px minmax\(0,1fr\)/,'desktop visual panels must sit side by side');
   assert.match(passportCss,/\.p-showcase-grid\{grid-template-columns:minmax\(0,1fr\)/,'mobile visual panels must stack vertically');
 });
@@ -739,7 +739,7 @@ test('the four india landing pages are built from the verified content spec with
    else assert.ok(html.includes(`<h1>${source.h1}</h1>`),`${p.slug} H1`);
   assert.ok(html.includes(`rel="canonical" href="https://clearcutt.in/${p.slug}/"`));
   assert.equal(html.match(/<html lang="([^"]*)"/)[1],source.lang);
-  assert.ok(html.includes(`Editorially checked on ${spec.verifiedDate}`),`${p.slug} editorial checked date`);
+  assert.ok(html.includes(`Editorially checked on ${p.editorialDate}`),`${p.slug} editorial checked date`);
   assert.ok((html.match(/<h1>/g)||[]).length===1,`${p.slug} exactly one H1`);
   assert.ok(source.sections.length>=3&&p.sections.length===source.sections.length,`${p.slug} section count`);
   for(const section of source.sections){
