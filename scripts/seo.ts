@@ -187,7 +187,12 @@ const renderIndiaSection=(section: IndiaSection)=>{
  const parts=[`<section${section.id?` id="${escape(section.id)}"`:''}><h2>${escape(section.heading)}</h2>`];
  if(section.callout)parts.push(`<aside class="callout callout-${escape(section.callout.level)}" role="note"><p>${mdProse(section.callout.text)}</p></aside>`);
  for(const paragraph of section.paragraphs||[])parts.push(`<p>${mdProse(paragraph)}</p>`);
- if(section.bullets)parts.push(`<ul>${section.bullets.map(bullet=>`<li>${mdProse(bullet)}</li>`).join('')}</ul>`);
+ if(section.bullets){
+  if(section.id==='clearcut-white-background-workflow')parts.push(`<ol class="p-howto-list">${section.bullets.map(bullet=>`<li>${mdProse(bullet.replace(/^\\d+\\.\\s*/,''))}</li>`).join('')}</ol>`);
+  else if(section.id==='portal-rules-vary-by-notification')parts.push(`<ul class="p-portal-grid">${section.bullets.map(bullet=>`<li>${mdProse(bullet)}</li>`).join('')}</ul>`);
+  else if(section.id==='live-photo-white-background-fix')parts.push(`<ul class="p-live-tips">${section.bullets.map(bullet=>`<li>${mdProse(bullet)}</li>`).join('')}</ul>`);
+  else parts.push(`<ul>${section.bullets.map(bullet=>`<li>${mdProse(bullet)}</li>`).join('')}</ul>`);
+ }
  for(const link of section.contextualLinks||[])parts.push(`<p class="contextual"><a href="${escape(link.href)}">${escape(link.anchorText)}</a></p>`);
  const ids=section.sourceIds||[];
  if(ids.length)parts.push(`<p class="sources">Sources: ${ids.map(citationFor).join(' · ')}</p>`);
