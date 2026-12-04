@@ -52,3 +52,29 @@ Do not treat an agent's self-reported success as verification. Arena.ai must not
 ## 6. Current task-specific instruction
 
 For the "Animated gallery previews" setting, the user asked for it to default OFF on all devices while retaining the toggle and all gallery content/image quality. The current implementation and updated tests are in PR #38 (branch `fix/gallery-previews-off-default-v2`, head commit `5c620d68c5043e9a8f818a1200e0e6cf9ca5e384`). The expected behavior is OFF for visitors with no saved preference, OFF when explicitly saved OFF, and ON only when explicitly saved ON. Do not report it as deployed until the PR is merged, the production workflow completes, and the live behavior is checked.
+
+
+## 7. Visual layout rule for desktop and mobile
+
+For visual showcases made from two or more substantial images/panels, the user prefers:
+- Desktop: show the examples side by side at a comfortably large size; do not let them become tiny thumbnails across a wide viewport.
+- Phone: stack the same examples one below another, each with enough width to inspect; do not merely shrink the desktop side-by-side composition or crop important parts.
+- Treat desktop and phone as intentionally different compositions. Use responsive CSS/grid changes and check both layouts.
+
+## 8. SEO and AEO work queue (user-provided GSC snapshot, 4 December 2026)
+
+These metrics, queries and priorities were supplied by the user. Treat them as a dated planning snapshot, not live-verified Search Console data. Recheck GSC before making ranking/performance conclusions. Keep work page-scoped and verify product claims and current official requirements before publishing.
+
+### Current priority
+- `/passport-exam-form-white-background/`: redesign as a visual white-background maker page; improve title/snippet and first-screen conversion; place the live editor before a clear compliance warning; add a direct answer for “Live Photo Does Not Have White Background” errors; retain official source citations; do not imply that editing is allowed when an authority requires an unaltered original or live capture. User-supplied query targets: `live photo does not have white background`, `passport photo white background maker`, `exam form photo white background`, `ssc upsc photo kb resizer`.
+
+### Remaining user-supplied backlog — do not apply automatically without a scoped task
+- Homepage: meta title/description refresh, H1 wording, upload-first heading hierarchy, organization identity wording, consider Trustpilot only after an authentic brand profile is claimed and verified.
+- Transparent background: meta title/description refresh, descriptive alt text for the five subject-gallery images, review WebApplication/HowTo/Breadcrumb structured data alongside existing FAQ data.
+- Car background remover: meta title/description and H1 refresh; consider live editor placement, visual vehicle examples, and the suggested dealer/marketplace copy only after validating conversion and keeping car-specific positioning distinct.
+- New `/passport-size-photo/` page: not created yet; research global and India-specific dimensions, physical print sheets, official rules and intended search intent before publishing.
+- Product white-background pages: refresh marketplace-specific copy; consider live editor and ratio controls only if those controls are actually implemented and tested. New `/white-background/` page remains a proposed route, not created.
+- remove.bg migration page: refresh dated title/meta after confirming the migration wording/current state; competitor comparison must be sourced, measurable and fair before publishing.
+- Signature, how-to, product, portrait, animal and Hindi pages: review title/meta lengths, visual tool placement, internal links and HowTo/FAQ schema one page at a time. Do not claim structured data guarantees rich results.
+
+The full user-provided GSC snapshot and exact proposed titles/descriptions were supplied in the conversation titled “SEO Findings Summary (2)” on 4 December 2026. Ask the user to reshare the detailed report if exact wording is needed later; this queue preserves the page scope and key priorities.

@@ -248,3 +248,15 @@ Illustrative-cycle note: SRC-SSC-CAPF-2026 (application window 10.09.2026-30.09.
 ## Release corrections applied
 
 The content corrections in release-corrections.json were applied on 2026-11-13. Signature-specific segmentation outcomes remain unbenchmarked; public copy states uncertainty and does not promise ink-only transparency or claim observed sheet-selection behaviour. Exact-size exam examples remain tied to the cited notification cycle.
+
+
+### `SRC-SSC-LIVE-CAPTURE-2026`
+- **Authority:** Staff Selection Commission, Government of India (`ssc.gov.in`)
+- **Document:** *Notice of Stenographer Grade 'C' and 'D' Examination, 2026*
+- **Exact URL:** `https://ssc.gov.in/api/attachment/uploads/masterData/NoticeBoards/Notice_of_adv_steno_2026.pdf`
+- **Publication / Applicability Date:** 2026 examination notice, published 2026-04-24; checked live 2026-12-04.
+- **Claims supported:** The candidate is not required to provide a pre-existing photograph for this workflow; the application module captures the live photo using a webcam or smartphone. The capture instructions require good light and a plain background, camera at eye level, looking straight ahead, face inside the prescribed capture area, and no cap, mask or glasses.
+- **Used in slugs:** `passport-exam-form-white-background`
+
+### Current cycle reminder
+The passport page's live-capture answer is grounded in the current SSC Stenographer Grade C and D 2026 notice, the UPSC 2026 CAPF Common Application Form notice, and the IBPS CRP PO/MT-XVI 2026 notification. These examples establish that live-photo requirements coexist with uploaded-photo requirements; they do not establish one universal rule for all exams. Always verify the current notice and the exact application workflow.

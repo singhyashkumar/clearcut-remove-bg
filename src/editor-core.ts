@@ -50,6 +50,7 @@ function $<Id extends string>(id: Id): Id extends keyof EditorElements ? EditorE
 
 export function initEditor(): void {
 const canvas=$('canvas'),ctx=canvas.getContext('2d',{willReadFrequently:true})!;
+const defaultBackground=document.getElementById('workspace')?.dataset.defaultBackground==='white'?'#ffffff':'transparent';
 const canvasWrap=$('canvas-wrap'),brushCursor=$('brush-cursor');
 let controller: AbortController | null = null;
 let source: ImageBitmap | null = null, bg: ImageBitmap | null = null;
@@ -113,7 +114,7 @@ async function processFile(input: File | null){
   const channels=await readAlphaChannels(resultPixels.data,basePixels.data,localController.signal);
   if(thisRun!==runId)return;
   alpha=channels.alpha;sourceAlpha=channels.sourceAlpha;initialAlpha=alpha.slice();
-  sourceUrl=URL.createObjectURL(result.sourceBlob??file);$('original').src=sourceUrl;background='transparent';$('crop').checked=false;setTool('view');showResult();selectSwatch('transparent');
+  sourceUrl=URL.createObjectURL(result.sourceBlob??file);$('original').src=sourceUrl;background=defaultBackground;$('crop').checked=false;setTool('view');showResult();selectSwatch(background);
   const modelLabel=result.model==='birefnet-lite'?'BiRefNet Lite (98 MB)':'BiRefNet Detailed (473 MB)';
   const engineLabel=result.provider==='webgpu'?'WebGPU':'WebAssembly';
   $('dimensions').textContent=`${canvas.width} × ${canvas.height} px`;
