@@ -42,11 +42,11 @@ export function renderPassportPage(options: PassportPageOptions): string {
     .replace('id="workspace" data-mode="upload"', 'id="workspace" data-mode="upload" data-default-background="white"')
     .replace('class="swatch checker selected"', 'class="swatch checker"')
     .replace('class="swatch white"', 'class="swatch white selected"')
-    .replace(
-      'Your photo stays on this device.</p>',
-      'Your photo stays on this device. White is preselected after processing—use this only where your portal permits editing, never in place of a required live capture.</p>',
-    )
     .replaceAll('<details class="jpg-size">', '<details class="jpg-size" open>')
+    .replace(
+      '<div class="file-spec">JPG, PNG or WebP · Up to 20 MB / 25 MP</div>',
+      '<div class="file-spec">JPG, PNG or WebP · Up to 20 MB / 25 MP</div><p class="p-mini-warning">White is selected automatically after processing. Only use an edited upload when your official instructions allow it—not for required live camera captures.</p>',
+    )
     .replace(
       '<button class="primary" id="download">Download PNG <span>↓</span></button><button class="secondary jpg-download" id="download-jpg">Download JPG <span aria-hidden="true">↓</span></button>',
       '<button class="primary jpg-download" id="download-jpg">Download JPG <span aria-hidden="true">↓</span></button><button class="secondary" id="download">Download PNG <span>↓</span></button>',
