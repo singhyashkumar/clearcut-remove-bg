@@ -495,6 +495,7 @@ test('guide pages render responsive lightweight visuals while policy pages stay 
   assert.match(passport,/id="jpg-width"/);assert.match(passport,/id="jpg-max-kb"/);
   assert.ok(passport.indexOf('id="workspace"')<passport.indexOf('id="passport-photo-rules"'),'the live uploader must appear before the compliance warning');
   assert.ok(passport.includes('src="/artwork/guides/passport-before.webp"')&&passport.includes('src="/artwork/guides/passport-after.webp"'),'large before-and-after visual panels must render');
+  assert.match(passport,/<img id="original" src="\\/artwork\\/guides\\/passport-before\\.webp"[^>]*alt="Original photo for comparison"[^>]*loading="lazy"[^>]*hidden>/,'the hidden editor comparison image must have a non-empty, lazy-loaded fallback source');
   assert.ok(passport.includes('Illustrative artwork only. It is not a real applicant photo'),'generated comparison art must not look like an official acceptance sample');
   const passportCss=readFileSync(new URL('../public/passport-page.css',import.meta.url),'utf8');
   assert.match(passportCss,/\.p-showcase-grid\{display:grid;grid-template-columns:minmax\(0,1fr\) 25px minmax\(0,1fr\)/,'desktop visual panels must sit side by side');
