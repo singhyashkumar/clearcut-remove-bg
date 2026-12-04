@@ -269,7 +269,7 @@ test('the transparent landing page mounts the shared editor with upload, process
  assert.match(html,/<script type="module" src="\/assets\/transparent-editor\.js"><\/script>/);
 });
 test('the transparent hero gives the workspace the full row while processing or editing',()=>{
- const css=readFileSync(new URL('../src/transparent.css',import.meta.url),'utf8');
+ const css=readFileSync(new URL('../public/passport-page.css',import.meta.url),'utf8');
  const core=readFileSync(new URL('../src/editor-core.ts',import.meta.url),'utf8');
  // editor-core drives the state: it must keep switching data-mode between the
  // three values the layout reacts to.
