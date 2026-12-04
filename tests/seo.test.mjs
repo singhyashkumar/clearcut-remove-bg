@@ -758,7 +758,7 @@ test('the four india landing pages are built from the verified content spec with
   assert.ok(html.includes(`rel="canonical" href="https://clearcutt.in/${p.slug}/"`));
   assert.equal(html.match(/<html lang="([^"]*)"/)[1],source.lang);
   assert.ok(html.includes(`Editorially checked on ${p.editorialDate}`),`${p.slug} editorial checked date`);
-  assert.equal((html.match(/<h1(?:\\s|>)/g)||[]).length,1,`${p.slug} exactly one H1`);
+  assert.equal((html.match(/<h1(?:\s|>)/g)||[]).length,1,`${p.slug} exactly one H1`);
   assert.ok(source.sections.length>=3&&p.sections.length===source.sections.length,`${p.slug} section count`);
   for(const section of source.sections){
    assert.ok(html.includes(`<h2>${section.heading}</h2>`),`${p.slug} section heading rendered: ${section.heading}`);
