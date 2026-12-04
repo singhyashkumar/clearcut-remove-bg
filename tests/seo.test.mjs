@@ -507,6 +507,10 @@ test('guide media stays inside its explicit transfer budget',()=>{
   assert.ok(small<=15_000,`${name}-480.webp must stay at or below 15 KB, got ${small} bytes`);
   assert.ok(large<=30_000,`${name}-960.webp must stay at or below 30 KB, got ${large} bytes`);
  }
+ for(const name of ['passport-before','passport-after']){
+  const bytes=statSync(new URL(`../public/artwork/guides/${name}.webp`,import.meta.url)).size;
+  assert.ok(bytes<=20_000,`${name}.webp must stay below 20 KB, got ${bytes} bytes`);
+ }
  const animation=statSync(new URL('../public/artwork/guides/workflow.gif',import.meta.url)).size;
  assert.ok(animation<=70_000,`workflow.gif must stay at or below 70 KB, got ${animation} bytes`);
 });
@@ -881,7 +885,7 @@ test('india page FAQs stay a 1:1 match between visible HTML and FAQPage schema',
   assert.ok(faqNode,`${p.slug} must include an FAQPage node alongside additional structured data`);
   const expectedCount=p.slug==='passport-exam-form-white-background'?6:5;
   assert.equal(faqNode.mainEntity.length,expectedCount,`${p.slug} schema FAQ count`);
-  const sectionStart=html.indexOf(p.slug==='passport-exam-form-white-background'?'<section class="p-faq"':'<section class="faq"');
+  const sectionStart=html.indexOf(p.slug==='passport-exam-form-white-background'?'<section class="p-section p-faq"':'<section class="faq"');
   const sectionEnd=html.indexOf('</section>',sectionStart);
   const faqHtml=html.slice(sectionStart,sectionEnd);
   const visibleQuestions=p.slug==='passport-exam-form-white-background'
