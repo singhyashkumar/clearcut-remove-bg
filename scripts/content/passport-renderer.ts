@@ -45,7 +45,8 @@ export function renderPassportPage(options: PassportPageOptions): string {
     .replace(
       'Your photo stays on this device.</p>',
       'Your photo stays on this device. White is preselected after processing—use this only where your portal permits editing, never in place of a required live capture.</p>',
-    );
+    )
+    .replaceAll('<details class="jpg-size">', '<details class="jpg-size" open>');
 
   const howTo = {
     '@type': 'HowTo',
