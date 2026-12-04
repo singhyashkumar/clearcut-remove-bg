@@ -871,7 +871,7 @@ test('india pages render the passport warning before editing steps, callouts, ci
 test('india page FAQs stay a 1:1 match between visible HTML and FAQPage schema',()=>{
  for(const p of pages.filter(page=>page.india)){
   const html=renderPage(p);
-  const data=JSON.parse([...html.matchAll(/<script type="application\\/ld\\+json">(.*?)<\\/script>/gs)].map(m=>m[1])[0]);
+  const data=JSON.parse([...html.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/gs)].map(m=>m[1])[0]);
   const faqNode=data['@graph'].find(node=>node['@type']==='FAQPage');
   assert.ok(faqNode,`${p.slug} must include an FAQPage node alongside additional structured data`);
   const expectedCount=p.slug==='passport-exam-form-white-background'?6:5;
@@ -880,8 +880,8 @@ test('india page FAQs stay a 1:1 match between visible HTML and FAQPage schema',
   const sectionEnd=html.indexOf('</section>',sectionStart);
   const faqHtml=html.slice(sectionStart,sectionEnd);
   const visibleQuestions=p.slug==='passport-exam-form-white-background'
-   ?[...faqHtml.matchAll(/<summary>(.*?)<\\/summary>/g)].map(m=>m[1])
-   :[...faqHtml.matchAll(/<h3>(.*?)<\\/h3>/g)].map(m=>m[1]);
+   ?[...faqHtml.matchAll(/<summary>(.*?)<\/summary>/g)].map(m=>m[1])
+   :[...faqHtml.matchAll(/<h3>(.*?)<\/h3>/g)].map(m=>m[1]);
   assert.equal(visibleQuestions.length,expectedCount,`${p.slug} visible FAQ count`);
   const esc=v=>v.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;');
   assert.deepEqual(visibleQuestions,faqNode.mainEntity.map(f=>esc(f.name)),`${p.slug} visible questions match schema in order`);
