@@ -728,7 +728,7 @@ test('the four india landing pages are built from the verified content spec with
   assert.equal(p.h1,source.h1);
   assert.equal(p.description,source.description);
   assert.equal(p.lang,source.lang);
-  assert.equal(p.editorialDate,spec.verifiedDate);
+  assert.equal(p.editorialDate,source.verifiedDate??spec.verifiedDate);
   const html=renderPage(p);
   assert.ok(html.includes(`<title>${source.title} | Clearcutt</title>`),`${p.slug} rendered title`);
    if(p.slug==='passport-exam-form-white-background')assert.ok(html.includes(`<h1 id="p-title">${source.h1}</h1>`),`${p.slug} H1`);
@@ -873,6 +873,11 @@ test('india page FAQs stay a 1:1 match between visible HTML and FAQPage schema',
   const html=renderPage(p);
   const data=JSON.parse([...html.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/gs)].map(m=>m[1])[0]);
   const faqNode=data['@graph'].find(node=>node['@type']==='FAQPage');
+  if(p.slug==='passport-exam-form-white-background'){
+   const types=data['@graph'].map(node=>node['@type']);
+   for(const required of ['BreadcrumbList','WebApplication','HowTo','FAQPage'])assert.ok(types.includes(required),`passport schema must include ${required}`);
+   assert.ok(data['@graph'].find(node=>node['@type']==='HowTo').step.length>=4,'passport HowTo must describe the task steps');
+  }
   assert.ok(faqNode,`${p.slug} must include an FAQPage node alongside additional structured data`);
   const expectedCount=p.slug==='passport-exam-form-white-background'?6:5;
   assert.equal(faqNode.mainEntity.length,expectedCount,`${p.slug} schema FAQ count`);
