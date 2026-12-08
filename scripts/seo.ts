@@ -1,5 +1,7 @@
 import type { Plugin } from 'vite';
 import type { EvidenceImage, EvidenceTable, GuideFaq, GuideSection, LegacyGuideSource } from './content/types.ts';
+import { escapeHtml, renderInlineMarkdown, protectEmails } from './content/html-utils.ts';
+import { site, socialImage, faviconLinks } from './content/site-metadata.ts';
 
 type ContextualLink = { href: string; anchorText: string; placement: string };
 type IndiaSection = {
@@ -40,7 +42,6 @@ import { renderPassportPage } from './content/passport-renderer.ts';
 import { renderCarGallery, carPrimaryImage } from './content/car-examples.ts';
 import { comparisonStylesheet } from './content/guide-styles.ts';
 import { hindiDescription, hindiFaqs, hindiSections, hindiSlug, hindiTitle, hinglishSlug } from './content/hindi-page.ts';
-const site = 'https://clearcutt.in/';
 const githubProfile = 'https://github.com/singhyashkumar/clearcut-remove-bg';
 const instagramProfile = 'https://www.instagram.com/clearcutt.in/';
 const releaseDate = '2026-11-14';
@@ -80,11 +81,6 @@ const pageDates: Record<string, string> = {
  'transparent-background': transparentContentUpdateDate,
 };
 const policySlugs = new Set(['about', 'privacy', 'contact']);
-const socialImage = `${site}artwork/clearcut-social-card.png`;
-const faviconLinks = '<link rel="icon" type="image/png" sizes="512x512" href="/favicon-512.png"><link rel="icon" href="/favicon.ico" sizes="any"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="icon" href="/favicon-48.png" type="image/png" sizes="48x48"><link rel="apple-touch-icon" href="/apple-touch-icon.png" sizes="180x180">';
-const escape = (value: string) => value.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('"', '&quot;');
-const md = (value: string) => escape(value).replace(/\[([^\]]+)\]\(([^)\s]+)\)/g,'<a href="$2">$1</a>');
-const protectEmails = (html: string) => html.replace(/<a href="mailto:[^"]+"[^>]*>.*?<\/a>|yxsingh2@gmail\.com/g, match => `<!--email_off-->${match}<!--/email_off-->`);
 const legacySources: readonly LegacyGuideSource[] = [
  ['how-to-remove-background','How to Remove an Image Background for Free','Learn to remove backgrounds, refine edges and export transparent PNGs with Clearcutt.',[
  ['The short answer','Clearcutt removes a photo background directly in your browser at no cost. Open the editor in desktop Chrome or Edge, select, drop or paste a JPG, PNG or WebP photo, and the AI model runs on your device. Compare the result with your original, correct the edges with the Erase and Restore brushes, then download a PNG without a watermark. No installation is needed, and background removal works without signing in.'],
@@ -158,7 +154,7 @@ const legacyPages = legacySources.map(([slug,title,description,sections,faqs,fie
  const o=typeof fields==='object'&&fields!==null?fields:{};
  return {slug,title,description,sections,faqs:faqs||[],metaTitle:o.metaTitle||title,h1:o.h1||title,lang:o.lang||'en',images:o.images||[],tables:o.tables||[],primaryImage:o.primaryImage,explicitLang:!!o.lang,lastModified:o.lastModified||pageDates[slug]||releaseDate,isGuide:!policySlugs.has(slug)};
 });
-const links = () => pages.map(p => `<li><a href="${site}${p.slug}/">${escape(p.title)}</a></li>`).join('');
+const links = () => pages.map(p => `<li><a href="${site}${p.slug}/">${escapeHtml(p.title)}</a></li>`).join('');
 // Editorial sanitizers: strip internal implementation details (alpha thresholds, forensic RAM erasure)
 // from published india-page prose; practical limits (512px masks and model sizes) stay.
 const sanitizeProse = (value: string) => value
@@ -168,7 +164,7 @@ const sanitizeProse = (value: string) => value
 const mdProse = (value: string) => {
  const sanitized=sanitizeProse(value);
  if(!sanitized.trim())throw new Error('Prose sanitizer produced empty text');
- return md(sanitized);
+ return renderInlineMarkdown(sanitized);
 };
 // India landing pages from docs/seo/india-page-content.json (content verified in PR #13, commit 8954e63).
 const indiaDoc: { siteOrigin: string; verifiedDate: string; pages: IndiaSource[] } = JSON.parse(readFileSync(new URL('../docs/seo/india-page-content.json',import.meta.url),'utf8'));
@@ -177,14 +173,14 @@ const indiaReferenceLinks: Record<string, readonly [string, string]> ={'REPO-INP
 const indiaExternalLinks: Record<string, readonly [string, string]> ={'SRC-SSC-LIVE-CAPTURE-2026':['SSC Stenographer Grade C and D 2026 live-photo instructions','https://ssc.gov.in/api/attachment/uploads/masterData/NoticeBoards/Notice_of_adv_steno_2026.pdf'],'SRC-PASSPORT-ICAO':['Passport Seva ICAO photograph guidelines','https://mportal.passportindia.gov.in/pdf/Guidelines_for_ICAO_Compliant_Photographs_for_Passport_Applications.pdf'],'SRC-PASSPORT-BOOKLET':['Passport Seva application instruction booklet','https://www.passportindia.gov.in/AppOnlineProject/pdf/ApplicationformInstructionBooklet-V3.0.pdf'],'SRC-UPSC-CAF-2026':['UPSC 2026 examination notices','https://www.upsc.gov.in/sites/default/files/ExamNotifi_CAPF_AC_Exam_2026_Eng_20022026.pdf'],'SRC-UPSC-ESE-2026':['UPSC Engineering Services 2026 notice','https://www.upsc.gov.in/sites/default/files/Notif-ESEP-26-Engl.pdf'],'SRC-SSC-CAPF-2026':['SSC SI in Delhi Police and CAPF 2026 notice','https://ssc.gov.in/api/attachment/uploads/masterData/NoticeBoards/Notice_of_adv_capf_2026.pdf'],'SRC-SSC-SCRIBE-OTR':['SSC scribe one-time registration','https://ssc.gov.in/candidate-portal/one-time-registration/scribe-otr-details'],'SRC-IBPS-PO-XVI-2026':['IBPS CRP PO/MT-XVI notification','https://www.ibps.in/wp-content/uploads/Detailed-Notification_CRP-PO-XVI_Final_V1_30.06.2026.pdf'],'SRC-IBPS-REGIONAL-SCAN':['IBPS photograph and signature scanning guidelines','https://ibpsreg.ibps.in/riicosep25/uploads/loadpdf.php?file=k7m5p+fQ15e6w9TW0NzK2pubmdWyp5rXppSo3aRx&t=1LHArOLA2di0yczXwNDa083LmNWypw%3D%3D'],'SRC-NTA-UGCNET-2025':['NTA UGC-NET June 2025 bulletin','https://ugcnet.nta.ac.in/images/information-bulletin-for-ugc-net-june-2025-16042025.pdf'],'SRC-AMAZON-IN-IMAGES':['Amazon India seller guide','https://sell.amazon.in/beginners-guide'],'SRC-FLIPKART-LISTING':['Flipkart Seller Hub listing guide','https://seller.flipkart.com/seller-blog/how-to-list-products-on-flipkart'],'SRC-FLIPKART-FASHION':['Flipkart fashion photography guide','https://seller.flipkart.com/seller-blog/ecommerce-fashion-photography'],'SRC-MEESHO-CATALOG':['Meesho supplier catalog guides','https://supplier.meesho.com/sell-online/accessories'],'SRC-MYNTRA-CATALOG':['Myntra Seller University cataloging guidelines','https://seller-university.myntra.com/listing-and-cataloging/']};
 const citationFor=(id: string)=>{
  const internal=indiaReferenceLinks[id];
- if(internal)return `<a class="citation" href="${internal[1]}">${escape(internal[0])}</a>`;
+ if(internal)return `<a class="citation" href="${internal[1]}">${escapeHtml(internal[0])}</a>`;
  const external=indiaExternalLinks[id];
  if(!external)throw new Error(`Unknown source id: ${id}`);
- return `<a class="citation" href="${escape(external[1])}" rel="noopener nofollow">${escape(external[0])}</a>`;
+ return `<a class="citation" href="${escapeHtml(external[1])}" rel="noopener nofollow">${escapeHtml(external[0])}</a>`;
 };
 const renderIndiaSection=(section: IndiaSection)=>{
- const parts=[`<section${section.id?` id="${escape(section.id)}"`:''}><h2>${escape(section.heading)}</h2>`];
- if(section.callout)parts.push(`<aside class="callout callout-${escape(section.callout.level)}" role="note"><p>${mdProse(section.callout.text)}</p></aside>`);
+ const parts=[`<section${section.id?` id="${escapeHtml(section.id)}"`:''}><h2>${escapeHtml(section.heading)}</h2>`];
+ if(section.callout)parts.push(`<aside class="callout callout-${escapeHtml(section.callout.level)}" role="note"><p>${mdProse(section.callout.text)}</p></aside>`);
  for(const paragraph of section.paragraphs||[])parts.push(`<p>${mdProse(paragraph)}</p>`);
  if(section.bullets){
   if(section.id==='clearcut-white-background-workflow')parts.push(`<ol class="p-howto-list">${section.bullets.map(bullet=>`<li>${mdProse(bullet.replace(/^[0-9]+[.] /,''))}</li>`).join('')}</ol>`);
@@ -192,7 +188,7 @@ const renderIndiaSection=(section: IndiaSection)=>{
   else if(section.id==='live-photo-white-background-fix')parts.push(`<ul class="p-live-tips">${section.bullets.map(bullet=>`<li>${mdProse(bullet)}</li>`).join('')}</ul>`);
   else parts.push(`<ul>${section.bullets.map(bullet=>`<li>${mdProse(bullet)}</li>`).join('')}</ul>`);
  }
- for(const link of section.contextualLinks||[])parts.push(`<p class="contextual"><a href="${escape(link.href)}">${escape(link.anchorText)}</a></p>`);
+ for(const link of section.contextualLinks||[])parts.push(`<p class="contextual"><a href="${escapeHtml(link.href)}">${escapeHtml(link.anchorText)}</a></p>`);
  const ids=section.sourceIds||[];
  if(ids.length)parts.push(`<p class="sources">Sources: ${ids.map(citationFor).join(' · ')}</p>`);
  parts.push('</section>');
@@ -326,7 +322,7 @@ const renderGuideVisual=(p: Page)=>{
  if(p.slug==='remove-background-cars')return renderCarGallery();
  const media=guideMedia[p.slug];
  if(!media)return '';
- return `<figure class="guide-visual"><img class="guide-visual-image" src="/artwork/guides/${media.name}-960.webp" srcset="/artwork/guides/${media.name}-480.webp 480w, /artwork/guides/${media.name}-960.webp 960w" sizes="(max-width: 767px) calc(100vw - 48px), 756px" width="${media.width}" height="${media.height}" alt="${escape(media.alt)}" decoding="async" fetchpriority="high"><figcaption>${escape(media.caption)}</figcaption></figure>`;
+ return `<figure class="guide-visual"><img class="guide-visual-image" src="/artwork/guides/${media.name}-960.webp" srcset="/artwork/guides/${media.name}-480.webp 480w, /artwork/guides/${media.name}-960.webp 960w" sizes="(max-width: 767px) calc(100vw - 48px), 756px" width="${media.width}" height="${media.height}" alt="${escapeHtml(media.alt)}" decoding="async" fetchpriority="high"><figcaption>${escapeHtml(media.caption)}</figcaption></figure>`;
 };
 const renderWorkflowDemo=(p: Page)=>p.slug==='how-to-remove-background'?`<details class="guide-demo"><summary>Watch the 3-step illustrated walkthrough</summary><figure><picture><source media="(prefers-reduced-motion: reduce)" srcset="/artwork/how-to/download.webp"><img src="/artwork/guides/workflow.gif" width="480" height="360" loading="lazy" decoding="async" alt="Three illustrated Clearcutt steps: upload a photo, refine the cutout, then download a PNG"></picture><figcaption>This short illustration plays once. It is not a recording of model output.</figcaption></figure></details>`:'';
 const description = 'Remove image backgrounds for free with Clearcutt. Create transparent PNGs, add white or colored backgrounds, and refine cutouts privately on your device.';
@@ -370,13 +366,13 @@ const evidenceImage = (image: EvidenceImage): string => {
   }
 
   const srcset = typeof image.srcset === 'string' && image.srcset
-    ? ` srcset="${escape(image.srcset)}"`
+    ? ` srcset="${escapeHtml(image.srcset)}"`
     : '';
   const sizes = typeof image.sizes === 'string' && image.sizes
-    ? ` sizes="${escape(image.sizes)}"`
+    ? ` sizes="${escapeHtml(image.sizes)}"`
     : '';
 
-  return `<img src="${escape(image.src)}" alt="${escape(image.alt)}" loading="lazy" decoding="async" width="${image.width}" height="${image.height}"${srcset}${sizes}>`;
+  return `<img src="${escapeHtml(image.src)}" alt="${escapeHtml(image.alt)}" loading="lazy" decoding="async" width="${image.width}" height="${image.height}"${srcset}${sizes}>`;
 };
 function renderPageBase(p: Page) {
  // The transparent page has its own dedicated renderer; the generic shell must
@@ -394,9 +390,9 @@ function renderPageBase(p: Page) {
  if(p.primaryImage){data.primaryImageOfPage={'@type':'ImageObject',url:new URL(p.primaryImage.src,url).href,name:p.primaryImage.alt,width:p.primaryImage.width,height:p.primaryImage.height};}
  if(p.faqs.length)data['@graph']=[{'@type':'FAQPage','@id':`${url}#faq`,mainEntity:p.faqs.map(([q,a])=>({'@type':'Question',name:q,acceptedAnswer:{'@type':'Answer',text:a}}))}];
  const figures = (p.images || []).map(({ src, alt, caption, ...rest }) =>
-  `<figure class="evidence">${evidenceImage({ src, alt, ...rest })}${caption ? `<figcaption>${escape(caption)}</figcaption>` : ''}</figure>`,
+  `<figure class="evidence">${evidenceImage({ src, alt, ...rest })}${caption ? `<figcaption>${escapeHtml(caption)}</figcaption>` : ''}</figure>`,
  ).join('');
- const tables=(p.tables||[]).map(({caption,head,rows})=>`<div class="table-wrap"${caption?` role="group" aria-label="${escape(caption)}"`:''}><table>${caption?`<caption>${escape(caption)}</caption>`:''}<thead><tr>${head.map(h=>`<th scope="col">${escape(h)}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map(c=>`<td>${escape(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`).join('');
+ const tables=(p.tables||[]).map(({caption,head,rows})=>`<div class="table-wrap"${caption?` role="group" aria-label="${escapeHtml(caption)}"`:''}><table>${caption?`<caption>${escapeHtml(caption)}</caption>`:''}<thead><tr>${head.map(h=>`<th scope="col">${escapeHtml(h)}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map(c=>`<td>${escapeHtml(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`).join('');
  const visual=renderGuideVisual(p);
  // Pages with a dedicated primary image (currently the car guide) reference that
  // image in the social cards; every other page keeps the default social card.
@@ -405,11 +401,11 @@ function renderPageBase(p: Page) {
   :{image:socialImage,width:'1200',height:'630',alt:'Clearcutt Remove BG — private, on-device image background removal'};
  const visualBeforeSections=guideMedia[p.slug]?.afterFirstSection?'':visual;
  const insertAfterFirstSection=(body: string)=>guideMedia[p.slug]?.afterFirstSection?body.replace('</section>',`</section>${visual}`):body;
- const legacyBody=p.india?'':insertAfterFirstSection(p.sections.map(([h,t])=>`<section${p.slug==='about'&&h==='Editorial standards'?' id="editorial-standards"':''}><h2>${escape(h)}</h2><p>${md(t)}</p>${figures}${tables}</section>`).join(''));
+ const legacyBody=p.india?'':insertAfterFirstSection(p.sections.map(([h,t])=>`<section${p.slug==='about'&&h==='Editorial standards'?' id="editorial-standards"':''}><h2>${escapeHtml(h)}</h2><p>${renderInlineMarkdown(t)}</p>${figures}${tables}</section>`).join(''));
  const indiaBody=p.india?insertAfterFirstSection(p.indiaBody):'';
- const contentBody=p.india?`${indiaBody}<p class="editorial-note">Editorially checked on ${p.editorialDate}. Product behaviour can change; this guide is reviewed against the current editor and the official sources listed on this page.</p><p><a class="cta" href="/#workspace">${escape(p.indiaCta)} →</a></p>`:`${legacyBody}${renderWorkflowDemo(p)}`;
+ const contentBody=p.india?`${indiaBody}<p class="editorial-note">Editorially checked on ${p.editorialDate}. Product behaviour can change; this guide is reviewed against the current editor and the official sources listed on this page.</p><p><a class="cta" href="/#workspace">${escapeHtml(p.indiaCta)} →</a></p>`:`${legacyBody}${renderWorkflowDemo(p)}`;
  const pageMeta=p.isGuide?`<p class="page-meta">Maintained by <a href="/about/#editorial-standards">Clearcutt</a> · Last updated <time datetime="${p.lastModified}">${new Date(`${p.lastModified}T00:00:00Z`).toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'})}</time></p>`:'';
- return `<!doctype html><html lang="${p.lang||'en'}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escape(pageTitle)} | Clearcutt</title><meta name="description" content="${escape(p.description)}"><meta name="robots" content="index,follow,max-image-preview:large"><meta name="referrer" content="no-referrer"><meta property="og:site_name" content="Clearcutt Remove BG"><meta property="og:title" content="${escape(pageTitle)} | Clearcutt"><meta property="og:description" content="${escape(p.description)}"><meta property="og:type" content="website"><meta property="og:url" content="${url}"><meta property="og:image" content="${pageSocial.image}"><meta property="og:image:width" content="${pageSocial.width}"><meta property="og:image:height" content="${pageSocial.height}"><meta property="og:image:alt" content="${escape(pageSocial.alt)}"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${escape(pageTitle)} | Clearcutt"><meta name="twitter:description" content="${escape(p.description)}"><meta name="twitter:image" content="${pageSocial.image}"><meta name="twitter:image:alt" content="${escape(pageSocial.alt)}"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; font-src 'self'; img-src 'self' data:; script-src https://static.cloudflareinsights.com; connect-src 'self'; base-uri 'none'; object-src 'none'; form-action 'none'"><link rel="canonical" href="${url}"><link rel="stylesheet" href="/seo.css"><script type="application/ld+json">${JSON.stringify(data)}</script></head><body><a class="skip" href="#content">Skip to content</a><header><a class="brand" href="/">◩ clearcutt.</a><nav aria-label="Main"><a href="/#workspace">Remove background</a><a href="/how-to-remove-background/">How to use</a><a href="/#plans">Pricing</a></nav></header><main id="content"><p class="breadcrumb"><a href="/">Home</a><span aria-hidden="true"> / </span>${escape(p.title)}</p><h1>${escape(p.h1||p.title)}</h1><p class="lead">${p.india?p.lead:escape(p.description)}</p>${pageMeta}${visualBeforeSections}${contentBody}${p.faqs.length?`<section class="faq" aria-labelledby="faq-heading"><h2 id="faq-heading">Frequently asked questions</h2>${p.faqs.map(([q,a])=>`<h3>${escape(q)}</h3><p>${p.india?mdProse(a):md(a)}</p>`).join('')}</section>`:''}<p><a class="cta" href="/#workspace">Open the free background remover →</a></p>${p.slug==='contact'?'<p><a href="mailto:yxsingh2@gmail.com?subject=Clearcutt%20feedback">Send private feedback</a> · <a href="https://github.com/singhyashkumar/clearcut-remove-bg/issues">Open the public issue tracker</a></p>':''}<aside aria-label="Related guides"><h2>Explore Clearcutt</h2><ul>${links()}</ul></aside></main><footer><a href="/about/">About</a><a href="/privacy/">Privacy</a><a href="/contact/">Contact</a><a href="/THIRD_PARTY_NOTICES.md">Open-source notices</a></footer></body></html>`;
+ return `<!doctype html><html lang="${p.lang||'en'}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtml(pageTitle)} | Clearcutt</title><meta name="description" content="${escapeHtml(p.description)}"><meta name="robots" content="index,follow,max-image-preview:large"><meta name="referrer" content="no-referrer"><meta property="og:site_name" content="Clearcutt Remove BG"><meta property="og:title" content="${escapeHtml(pageTitle)} | Clearcutt"><meta property="og:description" content="${escapeHtml(p.description)}"><meta property="og:type" content="website"><meta property="og:url" content="${url}"><meta property="og:image" content="${pageSocial.image}"><meta property="og:image:width" content="${pageSocial.width}"><meta property="og:image:height" content="${pageSocial.height}"><meta property="og:image:alt" content="${escapeHtml(pageSocial.alt)}"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${escapeHtml(pageTitle)} | Clearcutt"><meta name="twitter:description" content="${escapeHtml(p.description)}"><meta name="twitter:image" content="${pageSocial.image}"><meta name="twitter:image:alt" content="${escapeHtml(pageSocial.alt)}"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; font-src 'self'; img-src 'self' data:; script-src https://static.cloudflareinsights.com; connect-src 'self'; base-uri 'none'; object-src 'none'; form-action 'none'"><link rel="canonical" href="${url}"><link rel="stylesheet" href="/seo.css"><script type="application/ld+json">${JSON.stringify(data)}</script></head><body><a class="skip" href="#content">Skip to content</a><header><a class="brand" href="/">◩ clearcutt.</a><nav aria-label="Main"><a href="/#workspace">Remove background</a><a href="/how-to-remove-background/">How to use</a><a href="/#plans">Pricing</a></nav></header><main id="content"><p class="breadcrumb"><a href="/">Home</a><span aria-hidden="true"> / </span>${escapeHtml(p.title)}</p><h1>${escapeHtml(p.h1||p.title)}</h1><p class="lead">${p.india?p.lead:escapeHtml(p.description)}</p>${pageMeta}${visualBeforeSections}${contentBody}${p.faqs.length?`<section class="faq" aria-labelledby="faq-heading"><h2 id="faq-heading">Frequently asked questions</h2>${p.faqs.map(([q,a])=>`<h3>${escapeHtml(q)}</h3><p>${p.india?mdProse(a):renderInlineMarkdown(a)}</p>`).join('')}</section>`:''}<p><a class="cta" href="/#workspace">Open the free background remover →</a></p>${p.slug==='contact'?'<p><a href="mailto:yxsingh2@gmail.com?subject=Clearcutt%20feedback">Send private feedback</a> · <a href="https://github.com/singhyashkumar/clearcut-remove-bg/issues">Open the public issue tracker</a></p>':''}<aside aria-label="Related guides"><h2>Explore Clearcutt</h2><ul>${links()}</ul></aside></main><footer><a href="/about/">About</a><a href="/privacy/">Privacy</a><a href="/contact/">Contact</a><a href="/THIRD_PARTY_NOTICES.md">Open-source notices</a></footer></body></html>`;
 }
 export function renderPage(p: Page) {
  // Consolidated renderer ownership: the transparent landing page is produced
