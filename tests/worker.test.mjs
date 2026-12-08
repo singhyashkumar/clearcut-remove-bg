@@ -49,9 +49,13 @@ function fakeDb() {
   return db;
 }
 
+const allowRateLimit = { limit: async () => ({ success: true }) };
+
 function env(fetchImpl, db = fakeDb()) {
   return {
-    __testFetch: fetchImpl, DB: db, FIREBASE_PROJECT_ID: projectId,
+    __testFetch: fetchImpl, DB: db,
+    API_IP_RATE_LIMITER: allowRateLimit, USER_RATE_LIMITER: allowRateLimit, PRIVILEGED_RATE_LIMITER: allowRateLimit,
+    FIREBASE_PROJECT_ID: projectId,
     PAYMENT_MODE: 'live', RAZORPAY_KEY_ID: 'rzp_live_public', RAZORPAY_KEY_SECRET: 'server-only-secret',
     RAZORPAY_WEBHOOK_SECRET: 'webhook-only-secret',
     PLAN_AMOUNT_PAISE: '9000', ALLOWED_ORIGINS: 'https://clearcutt.in'
@@ -79,6 +83,23 @@ test('live order uses server-fixed ₹90 price and never returns the secret', as
   assert.equal(result.amount, 9000);
   assert.equal(JSON.stringify(result).includes('server-only-secret'), false);
   assert.equal(db.calls.some(call => call.sql?.startsWith('INSERT INTO orders')), true);
+});
+
+test('Worker API rate limits reject excessive IP and authenticated-user requests', async () => {
+  const db = fakeDb();
+  const blocked = { limit: async () => ({ success: false }) };
+  const baseEnv = env(keyFetch, db);
+  const ipLimited = await worker.fetch(new Request('https://api.example/api/reviews', {
+    headers: { 'cf-connecting-ip': '198.51.100.10' }
+  }), { ...baseEnv, API_IP_RATE_LIMITER: blocked });
+  assert.equal(ipLimited.status, 429);
+  assert.equal(ipLimited.headers.get('retry-after'), '60');
+
+  const userLimited = await worker.fetch(new Request('https://api.example/api/security-report', {
+    headers: { ...authHeaders(), 'cf-connecting-ip': '198.51.100.10' }
+  }), { ...baseEnv, USER_RATE_LIMITER: blocked });
+  assert.equal(userLimited.status, 429);
+  assert.equal(userLimited.headers.get('retry-after'), '60');
 });
 
 test('wrong origin and invalid Firebase tokens are rejected', async () => {
