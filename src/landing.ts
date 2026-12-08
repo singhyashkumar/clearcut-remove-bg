@@ -138,7 +138,6 @@ export function initMobileMenu(menu: HTMLDetailsElement | null) {
 }
 
 export function initHeroAnimation(image: HTMLImageElement, motion: MediaQueryList, preference: HTMLInputElement | null, storage?: Storage) {
-  if (!image) return;
   image.onerror = () => {
     if (image.getAttribute('src') === image.dataset.animationSrc) image.src = image.dataset.posterSrc!;
   };

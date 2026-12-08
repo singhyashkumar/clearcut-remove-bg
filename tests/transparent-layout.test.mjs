@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { renderTransparentPage } from '../scripts/content/transparent-renderer.ts';
+import { sampleArtwork } from '../shared/sample-artwork.ts';
 
 const css = readFileSync(new URL('../src/transparent.css', import.meta.url), 'utf8');
 const editorCore = readFileSync(new URL('../src/editor-core.ts', import.meta.url), 'utf8');
@@ -66,12 +67,12 @@ test('sample carousel is in the hero and has selectable subject artwork with sli
   });
   assert.match(html, /class="t-sample-rail"/);
   assert.match(html, /id="t-sample-track"/);
-  for (const subject of ['people', 'animals', 'cars', 'products', 'graphics']) {
+  for (const { file: subject } of sampleArtwork) {
     assert.ok(html.includes('data-sample-file="' + subject + '"'));
   }
   assert.match(html, /data-sample-prev/);
   assert.match(html, /data-sample-next/);
-  assert.match(editorCore, /const bundledSamples: Record<string,string>/);
+  assert.ok(editorCore.includes('sampleArtwork.find'));
   assert.match(editorCore, /data-sample-file/);
   assert.match(editorEntry, /sampleTrack\.scrollBy/);
   assert.match(editorEntry, /prefers-reduced-motion/);

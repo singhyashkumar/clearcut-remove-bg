@@ -10,7 +10,9 @@
     "erasableSyntaxOnly": true,
     "noEmit": true,
     "skipLibCheck": true,
-    "strict": true
+    "strict": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true
   },
-  "include": ["src/**/*.ts", "vendor/bg0/**/*.ts", "scripts/**/*.ts", "worker/**/*.ts", "artwork/**/*.ts", "vite.config.ts"]
+  "include": ["src/**/*.ts", "vendor/bg0/**/*.ts", "scripts/**/*.ts", "worker/**/*.ts", "artwork/**/*.ts", "vite.config.ts", "shared/**/*.ts"]
 }
