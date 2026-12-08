@@ -20,6 +20,21 @@ The public application performs image background removal in the visitor's browse
 - Weekly Dependabot checks are configured for npm dependencies and GitHub Actions.
 - A weekly CodeQL JavaScript/TypeScript workflow and a weekly full CI verification run are scheduled for Monday at 08:00 India time; both also run on the relevant code changes.
 
+## Verified GitHub repository controls (8 December 2026)
+
+The owner account's repository settings were inspected and the following changes were saved:
+
+- An active ruleset applies only to `refs/heads/main`; there is no bypass actor.
+- Direct updates through non-PR commits are blocked by the pull-request requirement; force-pushes and deletion are blocked.
+- Required status checks: `verify` and `Analyze JavaScript and TypeScript`.
+- Required approving reviews: 0, deliberately, because this repository is currently solo-maintained and the owner cannot approve their own pull request. Conversation resolution is required before merge.
+- Private vulnerability reporting is enabled.
+- Dependency Graph, Dependabot Alerts, Dependabot Security Updates and Grouped Security Updates are enabled. Automatic dependency submission remains disabled.
+- Secret scanning and push protection were already enabled and remain enabled.
+- CodeQL code scanning was already configured; the new workflow adds a pinned JavaScript/TypeScript analysis job and schedules it weekly.
+
+These controls were rechecked through the GitHub repository settings UI and the active ruleset was read back through the GitHub API. Branch protection is not a substitute for a security review of each change.
+
 ## Changes in this hardening branch
 
 - Review queue access and review moderation now require a configured review-admin UID, a verified email claim, and a sign-in within the last 10 minutes. The account's own review remains accessible to the account owner.
