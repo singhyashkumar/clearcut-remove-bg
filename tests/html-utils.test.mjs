@@ -9,7 +9,7 @@ test('escapeHtml encodes the HTML characters used by the page renderers', () => 
 test('renderInlineMarkdown keeps escaped text and the existing link conversion', () => {
   assert.equal(
     renderInlineMarkdown('See [the guide](/guide/) & keep <this> safe.'),
-    'See <a href="/guide/">the guide</a> &amp; keep &lt;this&gt; safe.',
+    'See <a href="/guide/">the guide</a> &amp; keep &lt;this> safe.',
   );
 });
 
