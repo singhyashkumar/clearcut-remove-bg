@@ -293,7 +293,8 @@ test('signed-in users can inspect and delete only their own review', async () =>
     db.sqlite.prepare(`INSERT INTO reviews (id, uid, display_name, rating, body, status, created_at, updated_at)
       VALUES (?, ?, ?, ?, ?, 'pending', ?, ?)`).run('44444444-4444-4444-8444-444444444444', 'clearcut-user', 'Owner', 4, 'This review belongs to the currently authenticated account.', now, now);
     const workerEnv = { ...env(keyFetch, db), REVIEW_ADMIN_UIDS: 'clearcut-user' };
-    const mine = await reviewRequest('/api/reviews/mine', { workerEnv });
+    const adminClaims = { email: 'admin@example.com', email_verified: true };
+    const mine = await reviewRequest('/api/reviews/mine', { workerEnv, claims: adminClaims });
     const result = await mine.json();
     assert.equal(result.review.body, 'This review belongs to the currently authenticated account.');
     assert.equal(result.is_admin, true);
@@ -301,6 +302,31 @@ test('signed-in users can inspect and delete only their own review', async () =>
     const deleted = await reviewRequest('/api/reviews/delete', { method: 'POST', body: {}, workerEnv });
     assert.equal(deleted.status, 200);
     assert.equal(db.sqlite.prepare('SELECT COUNT(*) AS count FROM reviews').get().count, 0);
+  } finally { db.sqlite.close(); }
+});
+
+
+test('review administration requires a verified email and a sign-in within the last 10 minutes', async () => {
+  const db = reviewDb();
+  try {
+    const reviewId = '66666666-6666-4666-8666-666666666666';
+    db.sqlite.prepare(`INSERT INTO reviews (id, uid, display_name, rating, body, status, created_at, updated_at)
+      VALUES (?, ?, ?, ?, ?, 'pending', ?, ?)`).run(reviewId, 'reviewer-user', 'Reviewer', 5, 'A pending review that must remain inaccessible to stale or unverified administrators.', now, now);
+    const adminEnv = { ...env(keyFetch, db), REVIEW_ADMIN_UIDS: 'clearcut-user' };
+    const stale = await reviewRequest('/api/admin/reviews?status=pending', {
+      workerEnv: adminEnv, claims: { email: 'admin@example.com', email_verified: true, auth_time: now - 601 }
+    });
+    assert.equal(stale.status, 403);
+    const unverified = await reviewRequest('/api/admin/reviews?status=pending', {
+      workerEnv: adminEnv, claims: { email: 'admin@example.com', email_verified: false }
+    });
+    assert.equal(unverified.status, 403);
+    const staleModeration = await reviewRequest('/api/admin/reviews/moderate', {
+      method: 'POST', body: { review_id: reviewId, action: 'approve' }, workerEnv: adminEnv,
+      claims: { email: 'admin@example.com', email_verified: true, auth_time: now - 601 }
+    });
+    assert.equal(staleModeration.status, 403);
+    assert.equal(db.sqlite.prepare('SELECT status FROM reviews WHERE id = ?').get(reviewId).status, 'pending');
   } finally { db.sqlite.close(); }
 });
 
@@ -314,10 +340,11 @@ test('only configured administrators can moderate reviews and every decision is 
     const forbidden = await reviewRequest('/api/admin/reviews?status=pending', { workerEnv: ordinaryEnv });
     assert.equal(forbidden.status, 403);
     const adminEnv = { ...ordinaryEnv, REVIEW_ADMIN_UIDS: 'clearcut-user' };
-    const queue = await reviewRequest('/api/admin/reviews?status=pending', { workerEnv: adminEnv });
+    const adminClaims = { email: 'admin@example.com', email_verified: true };
+    const queue = await reviewRequest('/api/admin/reviews?status=pending', { workerEnv: adminEnv, claims: adminClaims });
     assert.equal((await queue.json()).reviews.length, 1);
     const approved = await reviewRequest('/api/admin/reviews/moderate', {
-      method: 'POST', body: { review_id: reviewId, action: 'approve', reason: 'Relevant first-hand product feedback.' }, workerEnv: adminEnv
+      method: 'POST', body: { review_id: reviewId, action: 'approve', reason: 'Relevant first-hand product feedback.' }, workerEnv: adminEnv, claims: adminClaims
     });
     assert.equal(approved.status, 200);
     assert.equal((await approved.json()).status, 'approved');
