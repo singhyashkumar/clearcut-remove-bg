@@ -274,7 +274,9 @@ const indiaPages = indiaDoc.pages.map((page): Page => {
     india: true,
     sections: page.sections,
     indiaBody: renderedSections,
-    indiaCta: primaryCta?.anchorText || 'Open the free background remover',
+    indiaCta: primaryCta
+      ? primaryCta.anchorText
+      : 'Open the free background remover',
     editorialDate: page.verifiedDate ?? indiaDoc.verifiedDate,
     lastModified: indiaCorrectionDates[page.slug]
       ?? (indiaContentUpdate.has(page.slug) ? contentUpdateDate : releaseDate),
@@ -367,8 +369,12 @@ const evidenceImage = (image: EvidenceImage): string => {
     throw new Error(`Evidence image ${image.src} needs positive integer width and height`);
   }
 
-  const srcset = image.srcset ? ` srcset="${escape(image.srcset)}"` : '';
-  const sizes = image.sizes ? ` sizes="${escape(image.sizes)}"` : '';
+  const srcset = typeof image.srcset === 'string' && image.srcset
+    ? ` srcset="${escape(image.srcset)}"`
+    : '';
+  const sizes = typeof image.sizes === 'string' && image.sizes
+    ? ` sizes="${escape(image.sizes)}"`
+    : '';
 
   return `<img src="${escape(image.src)}" alt="${escape(image.alt)}" loading="lazy" decoding="async" width="${image.width}" height="${image.height}"${srcset}${sizes}>`;
 };
