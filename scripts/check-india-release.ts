@@ -28,7 +28,7 @@
  */
 
 import { readFileSync } from 'node:fs';
-import { resolve, join } from 'node:path';
+import { resolve } from 'node:path';
 
 const ROOT = new URL('../', import.meta.url);
 const CONTENT_PATH = new URL('docs/seo/india-page-content.json', ROOT);
