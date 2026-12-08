@@ -1,3 +1,5 @@
+import { escapeHtml } from './html-utils.ts';
+
 const comparisons = {
   transparency: {
     alt: 'The same shoe cutout on a transparent checkerboard and on a white background',
@@ -5,8 +7,6 @@ const comparisons = {
     labels: ['Transparent PNG', 'White background'],
   },
 } as const;
-
-import { escapeHtml } from './html-utils.ts';
 
 export function renderGuideComparison(name: keyof typeof comparisons, options: { lazy?: boolean } = {}): string {
   const { alt, caption, labels } = comparisons[name];
