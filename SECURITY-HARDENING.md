@@ -46,10 +46,10 @@ These items are not marked complete until verified against the real account and 
    - Confirm D1 database IDs, backup/PITR availability, migration state and a successful restore procedure before any production migration.
 
 2. **Firebase / Google identity**
-   - Verify authorised domains and Google sign-in configuration for the production domain.
-   - Verify the public Firebase API key is appropriately API-restricted and HTTP-referrer-restricted. The browser Firebase API key is client configuration, not a private service-account secret.
-   - Evaluate Firebase App Check and enforce it only after client integration and staging tests.
-   - Decide and implement a tested token-revocation strategy. Current Worker verification checks token authenticity and expiry but does not immediately check Firebase refresh-token revocation.
+   - Read-only Firebase Console review (8 December 2026): Google sign-in is enabled and `clearcutt.in` is an authorised domain. App Check is not registered or enforced for the web app. The project is on the Spark plan.
+   - The browser Firebase API key is client configuration, not a private service-account secret. Its application/API restrictions must be checked and configured in Google Cloud Console (APIs & Services → Credentials), not assumed from Firebase Authentication settings. Allow only Clearcutt production hosts and the exact development hosts still in use, and only APIs the client actually calls.
+   - App Check can protect this custom Cloudflare Worker: register an appropriate web attestation provider, send the App Check token in the `X-Firebase-AppCheck` header, and verify its RS256 token server-side. Enforce only after client integration and staging tests. App Check is abuse resistance, not a replacement for user authentication or authorization.
+   - The current Worker verifies Firebase ID token signatures and expiry but does not check revocation. Firebase's Identity Toolkit `accounts:lookup` response exposes `validSince`; the Worker can compare that revocation boundary with the signed token's `auth_time`, or use the Firebase Admin SDK's revocation-aware verification. The Firebase Console does not offer a simple toggle for this. The extra lookup adds latency and depends on Firebase Auth availability, so implement with caching, quotas and fail-closed behavior designed and tested before rollout.
 
 3. **Monitoring and recovery**
    - Verify Cloudflare log capture, Worker error alerts, WAF events and D1 health from the dashboard.
