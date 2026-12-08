@@ -24,8 +24,6 @@ export interface AccountSecurityController {
   readonly disabled: boolean;
 }
 
-export const SECURITY_EXPLANATION =
-  'Login activity shows Google authentication sessions first observed by Clearcutt. It is not a complete inventory of every Google account sign-in or device.';
 const DEFAULT_RETENTION_DAYS = 30;
 
 // UIDs are shown masked in the interface; the full value never reaches the DOM.
