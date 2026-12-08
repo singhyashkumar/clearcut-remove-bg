@@ -334,8 +334,11 @@ test('review administration requires a verified email and a sign-in within the l
     db.sqlite.prepare(`INSERT INTO reviews (id, uid, display_name, rating, body, status, created_at, updated_at)
       VALUES (?, ?, ?, ?, ?, 'pending', ?, ?)`).run(reviewId, 'reviewer-user', 'Reviewer', 5, 'A pending review that must remain inaccessible to stale or unverified administrators.', now, now);
     const adminEnv = { ...env(keyFetch, db), REVIEW_ADMIN_UIDS: 'clearcut-user' };
+    const staleClaims = { email: 'admin@example.com', email_verified: true, auth_time: now - 601 };
+    const ownReview = await reviewRequest('/api/reviews/mine', { workerEnv: adminEnv, claims: staleClaims });
+    assert.equal((await ownReview.json()).is_admin, true, 'the UI may show the admin panel; the protected route still enforces reauthentication');
     const stale = await reviewRequest('/api/admin/reviews?status=pending', {
-      workerEnv: adminEnv, claims: { email: 'admin@example.com', email_verified: true, auth_time: now - 601 }
+      workerEnv: adminEnv, claims: staleClaims
     });
     assert.equal(stale.status, 403);
     const unverified = await reviewRequest('/api/admin/reviews?status=pending', {
