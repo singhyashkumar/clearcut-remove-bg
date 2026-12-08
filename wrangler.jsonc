@@ -4,8 +4,18 @@
   "main": "worker/index.ts",
   "compatibility_date": "2026-10-23",
   "workers_dev": true,
-  "observability": { "enabled": true, "logs": { "enabled": true, "invocation_logs": false } },
-  "triggers": { "crons": ["15 3 * * *"] },
+  "observability": {
+    "enabled": true,
+    "logs": {
+      "enabled": true,
+      "invocation_logs": false
+    }
+  },
+  "triggers": {
+    "crons": [
+      "15 3 * * *"
+    ]
+  },
   "vars": {
     "FIREBASE_PROJECT_ID": "clearcut-remove-bg",
     "PAYMENT_MODE": "live",
@@ -18,6 +28,32 @@
       "database_name": "clearcut-payments",
       "database_id": "4e0a230f-2698-4f5f-b721-e0473c40021f",
       "migrations_dir": "worker/migrations"
+    }
+  ],
+  "ratelimits": [
+    {
+      "name": "API_IP_RATE_LIMITER",
+      "namespace_id": "60120801",
+      "simple": {
+        "limit": 600,
+        "period": 60
+      }
+    },
+    {
+      "name": "USER_RATE_LIMITER",
+      "namespace_id": "60120802",
+      "simple": {
+        "limit": 60,
+        "period": 60
+      }
+    },
+    {
+      "name": "PRIVILEGED_RATE_LIMITER",
+      "namespace_id": "60120803",
+      "simple": {
+        "limit": 12,
+        "period": 60
+      }
     }
   ]
 }
