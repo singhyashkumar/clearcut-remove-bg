@@ -18,6 +18,7 @@ The public application performs image background removal in the visitor's browse
 - Login-session reporting is limited to verified sessions first observed by Clearcutt and has a 30-day reporting/retention window.
 - Pull-request CI performs dependency auditing, type checking, unit tests, build verification and a Worker dry-run. Deployment has a separate least-privileged job.
 - Weekly Dependabot checks are configured for npm dependencies and GitHub Actions.
+- A weekly CodeQL JavaScript/TypeScript workflow and a weekly full CI verification run are scheduled for Monday at 08:00 India time; both also run on the relevant code changes.
 
 ## Changes in this hardening branch
 
