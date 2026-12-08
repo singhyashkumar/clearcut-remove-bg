@@ -420,7 +420,7 @@ export default {
           response = json({ error: 'API protection is temporarily unavailable.' }, 503, headers || {});
         } else {
           const clientIp = request.headers.get('cf-connecting-ip');
-          const ipRate = clientIp ? await env.API_IP_RATE_LIMITER.limit({ key: clientIp }) : { success: true };
+          const ipRate = clientIp ? await env.API_IP_RATE_LIMITER.limit({ key: `${clientIp}:${routeName(pathname)}` }) : { success: true };
           response = ipRate.success
             ? await handleRequest(request, env, headers)
             : json({ error: 'Too many requests. Please wait a minute and try again.' }, 429, { ...(headers || {}), 'retry-after': '60' });
