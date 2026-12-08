@@ -25,7 +25,7 @@ The public application performs image background removal in the visitor's browse
 - Review queue access and review moderation now require a configured review-admin UID, a verified email claim, and a sign-in within the last 10 minutes. The account's own review remains accessible to the account owner.
 - The same fresh-admin check is shared with the security-report admin route; future-dated authentication timestamps are rejected.
 - Worker rate-limit bindings are configured for:
-  - API source-IP traffic: 600 requests per 60 seconds.
+  - API source-IP traffic: 1,200 requests per 60 seconds per known route label (a coarse ceiling that reduces shared-network false positives).
   - Authenticated user traffic: 60 requests per 60 seconds per user and route.
   - Privileged admin traffic: 12 requests per 60 seconds per user and route.
 - Automated tests cover IP/user throttling and reject stale or unverified review administrators.
