@@ -170,7 +170,8 @@ async function ownReview(env: Env, user: AuthenticatedUser) {
   try {
     const review = await env.DB.prepare(`SELECT id, display_name, rating, body, status, created_at, updated_at
       FROM reviews WHERE uid = ?`).bind(user.uid).first();
-    return json({ review: review || null, is_admin: isFreshAdmin(user, adminUids(env)) });
+    // Showing the moderation panel is only a UI hint; every moderation API independently rechecks freshness.
+    return json({ review: review || null, is_admin: adminUids(env).has(user.uid) });
   } catch { return json({ error: 'Could not load your review.' }, 503); }
 }
 
@@ -360,7 +361,7 @@ async function handleRequest(request: Request, env: Env, headers: HeaderFields |
       const privilegedRoute = url.pathname.startsWith('/api/admin/');
       const userLimiter = privilegedRoute ? env.PRIVILEGED_RATE_LIMITER : env.USER_RATE_LIMITER;
       if (!userLimiter) return json({ error: 'API protection is temporarily unavailable.' }, 503);
-      const rate = await userLimiter.limit({ key: `${user.uid}:${url.pathname}` });
+      const rate = await userLimiter.limit({ key: `${user.uid}:${routeName(url.pathname)}` });
       if (!rate.success) return json({ error: 'Too many requests. Please wait a minute and try again.' }, 429, { 'retry-after': '60' });
       if (user.email && ['/api/createOrder', '/api/verifyPayment', '/api/entitlement'].includes(url.pathname)) {
         try {
