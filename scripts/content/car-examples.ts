@@ -10,10 +10,7 @@
  * No image was generated, retouched, recoloured or cropped.
  */
 
-const escape = (value: string): string => value
-  .replaceAll('&', '&amp;')
-  .replaceAll('<', '&lt;')
-  .replaceAll('"', '&quot;');
+import { escapeHtml } from './html-utils.ts';
 
 export const carExamplesBase = '/artwork/guides/car-examples';
 
@@ -85,7 +82,7 @@ export function renderCarGallery(): string {
   const items = carExamples.map((example, index) => {
     const base = `${carExamplesBase}/${example.file}`;
     const priority = index === 0 ? ' fetchpriority="high"' : ' loading="lazy"';
-    return `<li><figure class="car-gallery-item"><div class="car-gallery-frame"><picture><source type="image/webp" srcset="${base}-480.webp 480w, ${base}-960.webp 960w" sizes="${gallerySizes}"><img src="${base}.jpg" alt="${escape(example.alt)}" width="${example.width}" height="${example.height}" decoding="async"${priority}></picture></div><figcaption>${escape(example.caption)}</figcaption></figure></li>`;
+    return `<li><figure class="car-gallery-item"><div class="car-gallery-frame"><picture><source type="image/webp" srcset="${base}-480.webp 480w, ${base}-960.webp 960w" sizes="${gallerySizes}"><img src="${base}.jpg" alt="${escapeHtml(example.alt)}" width="${example.width}" height="${example.height}" decoding="async"${priority}></picture></div><figcaption>${escapeHtml(example.caption)}</figcaption></figure></li>`;
   }).join('');
   return `<section class="car-gallery" aria-labelledby="car-gallery-heading"><h2 id="car-gallery-heading">Car Background Removal Examples</h2><p>Explore vehicle images processed with Clearcutt’s Standard model. These examples show different vehicle shapes, angles and selected backgrounds. Inspect glass, mirrors, wheel gaps and fine edges in your own results before downloading.</p><ul class="car-gallery-grid">${items}</ul></section>`;
 }
@@ -100,5 +97,5 @@ export function renderOpaqueExampleSection(): string {
   const base = `${carExamplesBase}/${example.file}`;
   const alt = 'Opaque JPEG of a silver electric-style crossover with its black background baked into the image pixels';
   const caption = 'Opaque JPEG example: the black background is part of the image pixels. It is not a transparent PNG and contains no alpha channel.';
-  return `<section><h2>Transparent PNG vs. JPEG with a Fixed Background</h2><p>The vehicle image below is an opaque JPEG: its black background is baked into the image pixels. A fixed-background JPEG like this always shows the background it was exported with. A transparent PNG is different—when you select Transparent in Clearcutt and download PNG, the file keeps genuinely transparent pixels, so whatever you place the cutout over shows through where the background was removed.</p><figure class="guide-visual guide-visual--opaque-example"><picture><source type="image/webp" srcset="${base}-480.webp 480w, ${base}-960.webp 960w" sizes="(max-width: 767px) calc(100vw - 48px), 756px"><img class="guide-visual-image" src="${base}.jpg" alt="${escape(alt)}" width="${example.width}" height="${example.height}" loading="lazy" decoding="async"></picture><figcaption>${escape(caption)}</figcaption></figure></section>`;
+  return `<section><h2>Transparent PNG vs. JPEG with a Fixed Background</h2><p>The vehicle image below is an opaque JPEG: its black background is baked into the image pixels. A fixed-background JPEG like this always shows the background it was exported with. A transparent PNG is different—when you select Transparent in Clearcutt and download PNG, the file keeps genuinely transparent pixels, so whatever you place the cutout over shows through where the background was removed.</p><figure class="guide-visual guide-visual--opaque-example"><picture><source type="image/webp" srcset="${base}-480.webp 480w, ${base}-960.webp 960w" sizes="(max-width: 767px) calc(100vw - 48px), 756px"><img class="guide-visual-image" src="${base}.jpg" alt="${escapeHtml(alt)}" width="${example.width}" height="${example.height}" loading="lazy" decoding="async"></picture><figcaption>${escapeHtml(caption)}</figcaption></figure></section>`;
 }
