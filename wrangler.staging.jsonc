@@ -1,3 +1,14 @@
+// Staging configuration for the Clearcutt Worker (Workstream 3).
+//
+// This file is completely separate from the production "wrangler.jsonc":
+// different Worker name, different D1 database, localhost-only origins and
+// Razorpay test mode. It must never be pointed at production resources.
+//
+// Secrets (Razorpay TEST-mode keys and SECURITY_ADMIN_UIDS) are deliberately
+// NOT declared here — set them per environment with
+//   npx wrangler secret put <NAME> --config wrangler.staging.jsonc
+// Never commit keys, secrets or Firebase UIDs, and never copy production
+// credentials into staging.
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "clearcut-payments-staging",
