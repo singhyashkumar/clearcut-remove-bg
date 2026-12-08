@@ -72,7 +72,7 @@ test('sample carousel is in the hero and has selectable subject artwork with sli
   }
   assert.match(html, /data-sample-prev/);
   assert.match(html, /data-sample-next/);
-  assert.match(editorCore, /sampleArtwork\\.find/);
+  assert.ok(editorCore.includes('sampleArtwork.find'));
   assert.match(editorCore, /data-sample-file/);
   assert.match(editorEntry, /sampleTrack\.scrollBy/);
   assert.match(editorEntry, /prefers-reduced-motion/);
