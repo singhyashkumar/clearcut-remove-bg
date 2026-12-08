@@ -47,18 +47,31 @@ These controls were rechecked through the GitHub repository settings UI and the 
 
 Cloudflare Worker rate-limit counters are approximate and are maintained separately per Cloudflare location; traffic may temporarily exceed the configured threshold. These bindings are an application-level abuse control, not a strict global quota. Keep edge WAF/rate-limiting rules as a separate layer.
 
-## Work still requiring connected infrastructure access
+## Verified Cloudflare infrastructure review (8 December 2026)
 
-These items are not marked complete until verified against the real account and production/staging environment.
+The connected Cloudflare account was inspected read-only. No Worker deployment, DNS change, WAF rule, response-header rule, secret rotation or D1 mutation was performed.
 
-1. **Cloudflare edge and hosting**
-   - Confirm the API Worker, zone and routes actually used by the production site.
-   - Confirm the selected rate-limit namespace IDs are unused and unique in the Cloudflare account before deployment.
-   - Configure and test WAF/rate-limiting rules for API routes, including public reviews and the signed Razorpay webhook.
-   - Read actual live response headers. GitHub Pages does not guarantee that the repository's `public/_headers` file is applied.
-   - Add/validate HTTP security headers at the serving edge or host: HSTS after confirming all affected hostnames are HTTPS-ready; content-type protection, referrer policy, permissions policy and frame restrictions. Evaluate CSP as an HTTP response header (including `frame-ancestors 'none'`) before enforcing a stricter policy.
-   - Inspect Worker variables and secret *names* without exposing secret values. Confirm production and staging secrets are separate.
-   - Confirm D1 database IDs, backup/PITR availability, migration state and a successful restore procedure before any production migration.
+- Account/zone: `clearcutt.in`, Free plan, account ID `09381bf1665f3499a6d51f83ba19aba8`.
+- DNS: the four apex A records point to GitHub Pages addresses and are proxied; `www` is a proxied CNAME to `singhyashkumar.github.io`. Google and GitHub Pages verification TXT records are DNS-only.
+- SSL/TLS: Full mode; Automatic mode enabled. HSTS has not been enabled through Cloudflare.
+- Zone security: Cloudflare default managed protections are active; no custom WAF rules, zone rate-limit rules or Response Header Transform Rules were present at inspection time.
+- Production Worker `clearcut-payments`: bound to production D1 `4e0a230f-2698-4f5f-b721-e0473c40021f). Environment variable names observed: `ALLOWED_ORIGINS`, `FIREBASE_PROJECT_ID`, `PAYMENT_MODE`, `PLAN_AMOUNT_PAISE`, `REVIEW_ADMIN_UIDS`. Secret names observed: `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET`.
+- Staging Worker `clearcut-payments-staging`: latest observed deployment version `b6e5cdc2`, deployed 23 November 2026. It is bound to staging D1 `160e532c-3c46-4193-a9e3-84f80a5db239`. Environment variable names observed: `ALLOWED_ORIGINS`, `FIREBASE_PROJECT_ID`, `PAYMENT_MODE`, `PLAN_AMOUNT_PAISE`; secret name observed: `SECURITY_ADMIN_UIDS`. No Razorpay test-secret names or `REVIEW_ADMIN_UIDS` were visible in the inspected staging configuration. Workers Logs are enabled; Workers Traces are disabled.
+- Staging D1: Asia Pacific region; migrations `0001_payments.sql` through `0004_login_sessions.sql` are all applied, and no pending migration was listed. Time Travel/PITR is active with a 7-day restore window. Production D1 Time Travel/PITR was also active with a 7-day restore window.
+- No business/customer rows were queried. Staging D1 inspection was limited to table names and `d1_migrations` metadata.
+
+### Rate Limiting API namespace clarification
+
+Cloudflare Worker Rate Limiting bindings use a developer-defined positive integer `namespace_id` that must be unique within the Cloudflare account. These are not KV namespaces, do not require pre-creation, and are not shown in the Worker dashboard bindings list. The repository uses separate values for production (`60120801`, `60120802`, `60120803`) and staging (`60120811`, `60120812`, `60120813`). The production and staging configurations passed Wrangler dry-run in CI. The dashboard's failure to list these IDs is expected and is not evidence that they are invalid. They remain configured in source but are not yet deployed to either Worker. Rate-limit counters remain approximate and per Cloudflare location, not a strict global quota.
+
+### Remaining Cloudflare actions
+
+1. Deploy the hardening branch to the staging Worker only, using a narrowly scoped Cloudflare API token or approved staging deployment workflow. Do not use the production config or production credentials.
+2. Add only Razorpay TEST-mode credentials to staging if checkout/webhook tests are required. Configure a staging review-admin allowlist separately from `SECURITY_ADMIN_UIDS` if moderation tests are required; the two allowlists serve different routes. Never copy production secrets to staging.
+3. Verify staging 401/403/429 behavior, public review access, webhook rejection/acceptance with test signatures, session-report isolation and fresh-admin enforcement. Confirm logs do not contain tokens, request bodies, IPs or personal data.
+4. Inspect the actual public response headers. The repository's `public/_headers` declares `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy` and `X-Frame-Options`, but GitHub Pages does not guarantee applying that file. Add Cloudflare response-header rules only after confirming the exact live response behavior and rule matching. HSTS should remain off until every affected hostname is verified HTTPS-ready; do not blindly add `includeSubDomains`.
+5. Assess zone-level WAF and rate limiting separately from Worker bindings. Zone rules only protect traffic that traverses the proxied zone; verify which API hostname the production build actually uses before designing a rule for payment, review or webhook paths.
+6. Keep production Worker/D1 untouched until staging evidence and a separate explicit release decision are recorded.
 
 2. **Firebase / Google identity**
    - Read-only Firebase Console review (8 December 2026): Google sign-in is enabled and `clearcutt.in` is an authorised domain. App Check is not registered or enforced for the web app. The project is on the Spark plan.
