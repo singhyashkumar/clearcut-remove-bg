@@ -61,7 +61,7 @@ const contentCorrectionDate = '2026-11-25';
 const contentCorrectionInstant = '2026-11-25T04:22:00Z';
 // 27 November 2026 visual update: the car guide gained a gallery of genuine
 // owner-supplied car examples and the transparent guide gained the opaque-JPEG
-// comparison (commit instant pinned in the sitemap below).
+// comparison. The sitemap below keeps each page's latest precise update date.
 const visualUpdateDate = '2026-11-27';
 // Gallery redesign follow-up (same day): the car guide's gallery became one
 // full-width image per row; only the car page changed, so its date-only
