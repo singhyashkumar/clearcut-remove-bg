@@ -22,10 +22,14 @@ interface Env {
   RAZORPAY_WEBHOOK_SECRET?: string;
   FIREBASE_PROJECT_ID: string;
   DB: Database;
+  API_IP_RATE_LIMITER: RateLimitBinding;
+  USER_RATE_LIMITER: RateLimitBinding;
+  PRIVILEGED_RATE_LIMITER: RateLimitBinding;
   __testFetch?: typeof fetch;
 }
 type HeaderFields = Record<string, string>;
 type AuthenticatedUser = { uid: string; email: string | null; authTime: number };
+type RateLimitBinding = { limit(input: { key: string; delta?: number }): Promise<{ success: boolean }> };
 type OrderRow = { uid: string; amount_paise: number; currency: string; status: string; payment_id: string | null };
 type FirebaseClaims = {
   iss?: string; aud?: string; sub?: string; exp: number; iat: number; auth_time: number;
@@ -353,6 +357,11 @@ async function handleRequest(request: Request, env: Env, headers: HeaderFields |
       const fetchImpl = env.__testFetch || fetch;
       const user = await requireUser(request, env, fetchImpl);
       if (!user) return json({ error: 'Sign in with Google to continue.' }, 401);
+      const privilegedRoute = url.pathname.startsWith('/api/admin/');
+      const userLimiter = privilegedRoute ? env.PRIVILEGED_RATE_LIMITER : env.USER_RATE_LIMITER;
+      if (!userLimiter) return json({ error: 'API protection is temporarily unavailable.' }, 503);
+      const rate = await userLimiter.limit({ key: `${user.uid}:${url.pathname}` });
+      if (!rate.success) return json({ error: 'Too many requests. Please wait a minute and try again.' }, 429, { 'retry-after': '60' });
       if (user.email && ['/api/createOrder', '/api/verifyPayment', '/api/entitlement'].includes(url.pathname)) {
         try {
           await env.DB.prepare(`INSERT INTO accounts (uid, email, updated_at) VALUES (?, ?, unixepoch())
@@ -404,7 +413,20 @@ export default {
     const headers = corsHeaders(request.headers.get('origin'), env);
     let response: Response;
     try {
-      response = await handleRequest(request, env, headers);
+      const pathname = new URL(request.url).pathname;
+      if (pathname.startsWith('/api/') && request.method !== 'OPTIONS') {
+        if (!env.API_IP_RATE_LIMITER) {
+          response = json({ error: 'API protection is temporarily unavailable.' }, 503, headers || {});
+        } else {
+          const clientIp = request.headers.get('cf-connecting-ip');
+          const ipRate = clientIp ? await env.API_IP_RATE_LIMITER.limit({ key: clientIp }) : { success: true };
+          response = ipRate.success
+            ? await handleRequest(request, env, headers)
+            : json({ error: 'Too many requests. Please wait a minute and try again.' }, 429, { ...(headers || {}), 'retry-after': '60' });
+        }
+      } else {
+        response = await handleRequest(request, env, headers);
+      }
     } catch {
       response = json({ error: 'Service temporarily unavailable.' }, 503, headers || {});
     }
