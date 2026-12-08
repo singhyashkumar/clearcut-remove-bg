@@ -61,9 +61,8 @@ const contentCorrectionDate = '2026-11-25';
 const contentCorrectionInstant = '2026-11-25T04:22:00Z';
 // 27 November 2026 visual update: the car guide gained a gallery of genuine
 // owner-supplied car examples and the transparent guide gained the opaque-JPEG
-// comparison (commit instant pinned in the sitemap below).
+// comparison. The sitemap below keeps each page's latest precise update date.
 const visualUpdateDate = '2026-11-27';
-const visualUpdateInstant = '2026-11-27T15:32:00Z';
 // Gallery redesign follow-up (same day): the car guide's gallery became one
 // full-width image per row; only the car page changed, so its date-only
 // lastModified stays 2026-11-27 while its sitemap instant is pinned below.
@@ -206,25 +205,83 @@ const renderIndiaSection=(section: IndiaSection)=>{
 // below (25 November JPG-export accuracy fix), as are other page-specific dates.
 const indiaContentUpdate = new Set(['passport-exam-form-white-background','amazon-flipkart-meesho-product-white-background','remove-background-from-signature-png']);
 const indiaCorrectionDates: Record<string, string> = {'photo-ka-background-kaise-hataye': contentCorrectionDate,'passport-exam-form-white-background':'2026-12-04'};
-const indiaPages=indiaDoc.pages.map((page): Page =>{
- const existingSlugs=new Set(legacyPages.map(p=>p.slug));
- if(existingSlugs.has(page.slug))throw new Error(`India page ${page.slug} collides with an existing page`);
- if(new URL(page.canonicalUrl).href!==`${site}${page.slug}/`)throw new Error(`India page ${page.slug} canonicalUrl mismatch`);
- const allSlugs=[...existingSlugs,...indiaDoc.pages.map(p=>p.slug)];
- const bySection=new Map<string, ContextualLink[]>();
- for(const link of page.contextualLinks||[]){
-  if(link.placement==='primary-cta')continue;
-  const target=new URL(link.href,site).pathname.replace(/\/$/,'').slice(1);
-  if(target&&!allSlugs.includes(target))throw new Error(`India page ${page.slug} contextual link ${link.href} does not target a generated page`);
-  const sectionId=link.placement.startsWith('section:')?link.placement.slice('section:'.length):null;
-  if(sectionId)bySection.set(sectionId,[...(bySection.get(sectionId)||[]),link]);
- }
- const renderedSections=page.sections.map(section=>renderIndiaSection({...section,contextualLinks:bySection.get(section.id)||[]})).join('');
- const faqs=(page.faqs||[]).map((f): GuideFaq =>[f.question,sanitizeProse(f.answer)]);
- const expectedFaqCount=page.slug==='passport-exam-form-white-background'?6:5;
- if(faqs.length!==expectedFaqCount)throw new Error(`India page ${page.slug} must expose exactly ${expectedFaqCount} FAQs`);
- const primaryCta=(page.contextualLinks||[]).find(l=>l.placement==='primary-cta');
- return {slug:page.slug,title:page.title,metaTitle:page.title,description:page.description,h1:page.h1,lead:mdProse(page.lead),lang:page.lang,explicitLang:true,faqs,india:true,sections:page.sections,indiaBody:renderedSections,indiaCta:primaryCta?primaryCta.anchorText:'Open the free background remover',editorialDate:page.verifiedDate ?? indiaDoc.verifiedDate,lastModified:indiaCorrectionDates[page.slug] ?? (indiaContentUpdate.has(page.slug)?contentUpdateDate:releaseDate),isGuide:true};
+const legacySlugs = new Set(legacyPages.map(({ slug }) => slug));
+const generatedSlugs = new Set([
+  ...legacySlugs,
+  ...indiaDoc.pages.map(({ slug }) => slug),
+]);
+
+const indiaPages = indiaDoc.pages.map((page): Page => {
+  if (legacySlugs.has(page.slug)) {
+    throw new Error(`India page ${page.slug} collides with an existing page`);
+  }
+
+  if (new URL(page.canonicalUrl).href !== `${site}${page.slug}/`) {
+    throw new Error(`India page ${page.slug} canonicalUrl mismatch`);
+  }
+
+  const linksBySection = new Map<string, ContextualLink[]>();
+
+  for (const link of page.contextualLinks || []) {
+    if (link.placement === 'primary-cta') continue;
+
+    const target = new URL(link.href, site).pathname.replace(/\/$/, '').slice(1);
+    if (target && !generatedSlugs.has(target)) {
+      throw new Error(
+        `India page ${page.slug} contextual link ${link.href} does not target a generated page`,
+      );
+    }
+
+    const sectionId = link.placement.startsWith('section:')
+      ? link.placement.slice('section:'.length)
+      : null;
+
+    if (sectionId) {
+      linksBySection.set(sectionId, [...(linksBySection.get(sectionId) || []), link]);
+    }
+  }
+
+  const renderedSections = page.sections
+    .map(section => renderIndiaSection({
+      ...section,
+      contextualLinks: linksBySection.get(section.id) || [],
+    }))
+    .join('');
+
+  const faqs = (page.faqs || []).map(
+    (faq): GuideFaq => [faq.question, sanitizeProse(faq.answer)],
+  );
+  const expectedFaqCount = page.slug === 'passport-exam-form-white-background' ? 6 : 5;
+
+  if (faqs.length !== expectedFaqCount) {
+    throw new Error(`India page ${page.slug} must expose exactly ${expectedFaqCount} FAQs`);
+  }
+
+  const primaryCta = (page.contextualLinks || []).find(
+    link => link.placement === 'primary-cta',
+  );
+
+  return {
+    slug: page.slug,
+    title: page.title,
+    metaTitle: page.title,
+    description: page.description,
+    h1: page.h1,
+    lead: mdProse(page.lead),
+    lang: page.lang,
+    explicitLang: true,
+    faqs,
+    india: true,
+    sections: page.sections,
+    indiaBody: renderedSections,
+    indiaCta: primaryCta
+      ? primaryCta.anchorText
+      : 'Open the free background remover',
+    editorialDate: page.verifiedDate ?? indiaDoc.verifiedDate,
+    lastModified: indiaCorrectionDates[page.slug]
+      ?? (indiaContentUpdate.has(page.slug) ? contentUpdateDate : releaseDate),
+    isGuide: true,
+  };
 });
 const newsPages: Page[] = [{
  slug:'remove-bg-shutting-down',
@@ -296,13 +353,30 @@ export function enhanceHome(html: string) {
  .replace('<section class="final-cta">',`${feedback}${guides}<section class="final-cta">`)
  .replace('</footer>','<a href="/about/">About</a><a href="/privacy/">Privacy</a><a href="/contact/">Contact</a><a href="mailto:yxsingh2@gmail.com">Support</a></footer>'));
 }
-const evidenceImage=(image: EvidenceImage)=>{
- if(!image||typeof image.src!=='string'||!image.src)throw new Error('Evidence images need a src');
- if(typeof image.alt!=='string'||!image.alt)throw new Error(`Evidence image ${image.src} needs alt text`);
- if(!Number.isInteger(image.width)||image.width<=0||!Number.isInteger(image.height)||image.height<=0)throw new Error(`Evidence image ${image.src} needs positive integer width and height`);
- const srcset=typeof image.srcset==='string'&&image.srcset?` srcset="${escape(image.srcset)}"`:'';
- const sizes=typeof image.sizes==='string'&&image.sizes?` sizes="${escape(image.sizes)}"`:'';
- return {html:`<img src="${escape(image.src)}" alt="${escape(image.alt)}" loading="lazy" decoding="async" width="${image.width}" height="${image.height}"${srcset}${sizes}>`};
+const evidenceImage = (image: EvidenceImage): string => {
+  if (!image || typeof image.src !== 'string' || !image.src) {
+    throw new Error('Evidence images need a src');
+  }
+  if (typeof image.alt !== 'string' || !image.alt) {
+    throw new Error(`Evidence image ${image.src} needs alt text`);
+  }
+  if (
+    !Number.isInteger(image.width) ||
+    image.width <= 0 ||
+    !Number.isInteger(image.height) ||
+    image.height <= 0
+  ) {
+    throw new Error(`Evidence image ${image.src} needs positive integer width and height`);
+  }
+
+  const srcset = typeof image.srcset === 'string' && image.srcset
+    ? ` srcset="${escape(image.srcset)}"`
+    : '';
+  const sizes = typeof image.sizes === 'string' && image.sizes
+    ? ` sizes="${escape(image.sizes)}"`
+    : '';
+
+  return `<img src="${escape(image.src)}" alt="${escape(image.alt)}" loading="lazy" decoding="async" width="${image.width}" height="${image.height}"${srcset}${sizes}>`;
 };
 function renderPageBase(p: Page) {
  // The transparent page has its own dedicated renderer; the generic shell must
@@ -319,7 +393,9 @@ function renderPageBase(p: Page) {
  if(p.images&&p.images.length){const first=p.images[0];data.primaryImageOfPage={'@type':'ImageObject',url:new URL(first.src,url).href,name:first.alt,width:first.width,height:first.height};}
  if(p.primaryImage){data.primaryImageOfPage={'@type':'ImageObject',url:new URL(p.primaryImage.src,url).href,name:p.primaryImage.alt,width:p.primaryImage.width,height:p.primaryImage.height};}
  if(p.faqs.length)data['@graph']=[{'@type':'FAQPage','@id':`${url}#faq`,mainEntity:p.faqs.map(([q,a])=>({'@type':'Question',name:q,acceptedAnswer:{'@type':'Answer',text:a}}))}];
- const figures=(p.images||[]).map(({src,alt,caption,...rest})=>`<figure class="evidence">${evidenceImage({src,alt,...rest}).html}${caption?`<figcaption>${escape(caption)}</figcaption>`:''}</figure>`).join('');
+ const figures = (p.images || []).map(({ src, alt, caption, ...rest }) =>
+  `<figure class="evidence">${evidenceImage({ src, alt, ...rest })}${caption ? `<figcaption>${escape(caption)}</figcaption>` : ''}</figure>`,
+ ).join('');
  const tables=(p.tables||[]).map(({caption,head,rows})=>`<div class="table-wrap"${caption?` role="group" aria-label="${escape(caption)}"`:''}><table>${caption?`<caption>${escape(caption)}</caption>`:''}<thead><tr>${head.map(h=>`<th scope="col">${escape(h)}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map(c=>`<td>${escape(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`).join('');
  const visual=renderGuideVisual(p);
  // Pages with a dedicated primary image (currently the car guide) reference that
@@ -341,7 +417,7 @@ export function renderPage(p: Page) {
  // removed; tests/seo.test.mjs now asserts the page's SEO structure directly).
  if(p.slug==='transparent-background')return renderTransparentPage({linksHtml:links(),lastModified:p.lastModified});
  if(p.slug==='passport-exam-form-white-background'&&p.india)return renderPassportPage({title:p.title,description:p.description,h1:p.h1,lead:p.lead,lastModified:p.lastModified,editorialDate:p.editorialDate,indiaBody:p.indiaBody,faqs:p.faqs,linksHtml:links()});
- const stylesheet = ['remove-background-cars'].includes(p.slug) ? comparisonStylesheet : '/seo.css';
+ const stylesheet = p.slug === 'remove-background-cars' ? comparisonStylesheet : '/seo.css';
  const sharedHtml=protectEmails(renderPageBase(p))
   .replace('property="og:site_name" content="Clearcutt Remove BG"','property="og:site_name" content="Clearcutt"')
   .replace('<link rel="stylesheet" href="/seo.css">',`${faviconLinks}<link rel="stylesheet" href="${stylesheet}">`);
