@@ -39,7 +39,7 @@ import { carPage } from './content/car-page.ts';
 import { transparentPage } from './content/transparent-page.ts';
 import { renderTransparentPage } from './content/transparent-renderer.ts';
 import { renderPassportPage } from './content/passport-renderer.ts';
-import { renderCarGallery, carPrimaryImage } from './content/car-examples.ts';
+import { renderCarGallery } from './content/car-examples.ts';
 import { comparisonStylesheet } from './content/guide-styles.ts';
 import { hindiDescription, hindiFaqs, hindiSections, hindiSlug, hindiTitle, hinglishSlug } from './content/hindi-page.ts';
 const githubProfile = 'https://github.com/singhyashkumar/clearcut-remove-bg';
