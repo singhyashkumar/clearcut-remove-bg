@@ -98,6 +98,25 @@ A guarded deployment workflow has been added at `.github/workflows/deploy-stagin
    - Run a scoped penetration test and adversarial input/decoder tests after infrastructure controls are enabled.
    - Fix all critical/high findings, then retest. Passing CI is not equivalent to a penetration test.
 
+## No-paid-tool execution path
+
+The remaining rollout does not require TinyFish Agent, TinyBrowser, TinyMonitor or another paid browser-automation service. Use the existing GitHub integration and GitHub Actions for repository work and CI. Public documentation can be checked with ordinary web search/fetch. Authenticated Cloudflare and Google Console settings can be completed manually by the account owner, with no credential values shared in chat.
+
+### Staging deployment credential
+
+1. In Cloudflare, create an account-owned API token for CI/CD. Scope it to the existing `clearcut-payments-staging` Worker only and assign the current `Editor` role at the individual-Worker scope (older UI wording may show Workers Editor). Do not grant product-wide access, DNS, Zone Workers Routes, D1 write, KV, R2, or account-admin access. The existing staging Worker uses `workers_dev` and this workflow does not change routes or custom domains. Cloudflare's current role guidance: https://developers.cloudflare.com/workers/authorization/workers/
+2. In GitHub, open Settings → Secrets and variables → Actions → Secrets → New repository secret. Add the token as `CLOUDFLARE_API_TOKEN`. Never put it in a commit, issue, pull-request comment, environment variable file, or chat. GitHub's instructions: https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/use-secrets
+3. The guarded workflow `.github/workflows/deploy-staging.yml` is manual-only, requires the `confirm_staging_deploy` input, and deploys only `wrangler.staging.jsonc`. GitHub requires a `workflow_dispatch` workflow to exist on the default branch before it can be dispatched; therefore this workflow becomes available after its PR is merged. The website Pages workflow also runs on a merge to `main`, so merging is a separate release action and must not be done implicitly.
+4. After the workflow is available on `main`, dispatch it from Actions → Deploy Clearcutt Worker to staging, select `main`, and explicitly check the staging confirmation. Confirm the deployed Worker version before integration tests.
+
+### Manual-only console settings
+
+- Cloudflare: move production `REVIEW_ADMIN_UIDS` from a plain variable to a Worker secret without displaying or changing the value; configure the production `SECURITY_ADMIN_UIDS` secret only for the intended security-report administrators; create separate staging-only `REVIEW_ADMIN_UIDS` and Razorpay TEST secrets if the relevant flows are to be tested. Do not copy production Razorpay or UID values to staging.
+- Firebase / Google Cloud: inspect the browser API key's HTTP-referrer and API restrictions in APIs & Services → Credentials. Do not restrict it until the actual production and local development origins and all Firebase APIs used by the client are confirmed. The key is browser configuration, not a service-account credential, but should still be restricted.
+- Firebase App Check: register the web app and choose a supported attestation provider before adding client token forwarding and Worker-side verification. Firebase's current web guidance recommends reCAPTCHA Enterprise for new integrations; it also documents the reCAPTCHA v3 provider. Confirm the provider's quotas/pricing and monitor legitimate traffic before enforcement. Never enable enforcement before the production client sends verified App Check tokens.
+- Cloudflare WAF and response headers: inspect the actual API hostname first. A zone-level rule for `clearcutt.in` does not automatically protect a Worker reached directly through a `workers.dev` hostname. Apply only rules that match confirmed proxied traffic, preserve Razorpay webhook handling, and verify live response headers before adding HSTS or a restrictive CSP.
+- No production Worker deployment, D1 migration, secret rotation, WAF change or header-rule change is authorized by the staging workflow.
+
 ## Execution schedule and release gates
 
 | Order | Work | Release gate |
