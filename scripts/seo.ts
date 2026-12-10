@@ -59,6 +59,29 @@ export function withAdSenseCode(html: string): string {
  if (!/<\/head>/i.test(html)) throw new Error('Cannot add AdSense code: document head is missing');
  return html.replace(/<\/head>/i, '\n' + adsenseScript + '\n</head>');
 }
+
+const adsenseMultiplexUnit = [
+ '<section class="cc-adsense-multiplex" aria-label="Advertisement" style="box-sizing:border-box;width:100%;max-width:1120px;margin:clamp(2rem,5vw,4rem) auto;padding:0 1rem;">',
+ '<p style="margin:0 0 .75rem;font:500 .75rem/1.4 system-ui,sans-serif;letter-spacing:.08em;text-align:center;color:#707070;text-transform:uppercase">Advertisement</p>',
+ '<ins class="adsbygoogle" style="display:block" data-ad-format="autorelaxed" data-ad-client="ca-pub-9080692278127549" data-ad-slot="7696900766"></ins>',
+ '<script>(adsbygoogle = window.adsbygoogle || []).push({});</script>',
+ '</section>',
+].join('\n');
+
+/**
+ * Add one responsive Multiplex (autorelaxed) unit near the end of the page's
+ * main content. The site-wide loader is already placed once in <head>, so the
+ * body unit must not load adsbygoogle.js a second time.
+ */
+export function withAdSenseMultiplexUnit(html: string): string {
+ const matches = html.match(/data-ad-slot="7696900766"/g) || [];
+ if (matches.length > 1) throw new Error('A page contains duplicate AdSense Multiplex units');
+ if (matches.length === 1) return html;
+ if (!/<main\b/i.test(html) || !/<\/main>/i.test(html)) {
+  throw new Error('Cannot add AdSense Multiplex unit: page main content is missing');
+ }
+ return html.replace(/<\/main>/i, adsenseMultiplexUnit + '\n</main>');
+}
 const releaseDate = '2026-11-14';
 // Content-update bookkeeping: dates must reflect when a page's meaningful content
 // actually changed, never the build time or the current date.
@@ -505,14 +528,25 @@ for(const slug of ['transparent-background','passport-exam-form-white-background
 // Only the homepage and generated, indexable content pages receive ads.
 // Preserve 404 and Google Search Console verification HTML unchanged.
 const publicPagePaths=[
- resolve(outDir,'index.html'),
- ...pages.map(page=>resolve(outDir,page.slug,'index.html')),
+ {filePath:resolve(outDir,'index.html'),includeAdUnit:true},
+ ...pages.map(page=>({filePath:resolve(outDir,page.slug,'index.html'),includeAdUnit:page.isGuide})),
 ];
-for(const filePath of publicPagePaths){
+for(const {filePath,includeAdUnit} of publicPagePaths){
  const original=readFileSync(filePath,'utf8');
- const updated=withAdSenseCode(original);
- const matches=updated.match(/pagead2\.googlesyndication\.com\/pagead\/js\/adsbygoogle\.js\?client=ca-pub-9080692278127549/g)||[];
- if(matches.length!==1)throw new Error('Expected one AdSense loader in ' + filePath + ', found ' + matches.length);
+ let updated=withAdSenseCode(original);
+ if(includeAdUnit)updated=withAdSenseMultiplexUnit(updated);
+ const loaderMatches=updated.match(/pagead2\.googlesyndication\.com\/pagead\/js\/adsbygoogle\.js\?client=ca-pub-9080692278127549/g)||[];
+ if(loaderMatches.length!==1)throw new Error('Expected one AdSense loader in ' + filePath + ', found ' + loaderMatches.length);
+ const unitMatches=updated.match(/data-ad-slot="7696900766"/g)||[];
+ const expectedUnits=includeAdUnit?1:0;
+ if(unitMatches.length!==expectedUnits)throw new Error('Expected ' + expectedUnits + ' AdSense Multiplex unit(s) in ' + filePath + ', found ' + unitMatches.length);
+ if(includeAdUnit){
+  const unitPosition=updated.indexOf('data-ad-slot="7696900766"');
+  const bodyStart=updated.indexOf('<body');
+  const mainEnd=updated.indexOf('</main>');
+  if(bodyStart<0||mainEnd<0||unitPosition<bodyStart||unitPosition>mainEnd)throw new Error('AdSense Multiplex unit must be inside the main body content: ' + filePath);
+  if(!updated.includes('(adsbygoogle = window.adsbygoogle || []).push({});'))throw new Error('AdSense Multiplex unit is missing its initialization call: ' + filePath);
+ }
  if(updated!==original)writeFileSync(filePath,updated);
 }
 }};}
