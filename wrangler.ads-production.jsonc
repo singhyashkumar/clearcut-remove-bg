@@ -1,9 +1,11 @@
-// Production route configuration only. Do not deploy until staging has
-// been inspected and the owner has explicitly authorised the production rollout.
-// Only HTML navigation paths are routed; static assets do not invoke this Worker.
+// Production routing for the EXISTING AdSense security Worker.
+// Keep this name identical to the already-deployed staging Worker so this
+// workflow promotes that Worker instead of creating a second Worker.
+// This deployment attaches the Worker to live HTML routes and enforces CSP.
+// Static assets are not routed through the Worker.
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "clearcutt-ads-security",
+  "name": "clearcutt-ads-security-staging",
   "main": "worker/ads-security.ts",
   "compatibility_date": "2026-12-10",
   "workers_dev": false,
