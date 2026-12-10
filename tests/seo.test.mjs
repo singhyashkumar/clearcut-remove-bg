@@ -7,7 +7,7 @@ test('AdSense loader is inserted in the document head exactly once and remains i
  const source='<!doctype html><html><head><title>Example</title></head><body></body></html>';
  const result=withAdSenseCode(source);
  const loader='https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-9080692278127549';
- assert.equal((result.match(/pagead\.googlesyndication\.com\/pagead\/js\/adsbygoogle\.js\?client=ca-pub-9080692278127549/g)||[]).length,1);
+ assert.equal((result.match(/pagead2\.googlesyndication\.com\/pagead\/js\/adsbygoogle\.js\?client=ca-pub-9080692278127549/g)||[]).length,1);
  assert.ok(result.indexOf(loader)>result.indexOf('<head>'));
  assert.ok(result.indexOf(loader)<result.indexOf('</head>'));
  assert.equal(withAdSenseCode(result),result,'reapplying the build transform must not duplicate the script');
