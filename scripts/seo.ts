@@ -502,24 +502,18 @@ for(const slug of ['transparent-background','passport-exam-form-white-background
 }
 // Apply the AdSense loader after all custom HTML pages have been generated.
 // This covers the homepage, all SEO/guide pages and any additional HTML output.
-const injectIntoHtmlTree=(directory: string): number => {
- let count=0;
- for(const entry of readdirSync(directory,{withFileTypes:true})){
-  const filePath=resolve(directory,entry.name);
-  if(entry.isDirectory()){
-   count+=injectIntoHtmlTree(filePath);
-  }else if(entry.isFile()&&entry.name.toLowerCase().endsWith('.html')){
-   const original=readFileSync(filePath,'utf8');
-   const updated=withAdSenseCode(original);
-   const matches=updated.match(/pagead2\.googlesyndication\.com\/pagead\/js\/adsbygoogle\.js\?client=ca-pub-9080692278127549/g)||[];
-   if(matches.length!==1)throw new Error('Expected one AdSense loader in ' + filePath + ', found ' + matches.length);
-   if(updated!==original)writeFileSync(filePath,updated);
-   count+=1;
-  }
- }
- return count;
-};
-const htmlPageCount=injectIntoHtmlTree(outDir);
-if(htmlPageCount<pages.length+1)throw new Error('Expected AdSense code on the homepage and every generated page; found only ' + htmlPageCount + ' HTML documents');
+// Only the homepage and generated, indexable content pages receive ads.
+// Preserve 404 and Google Search Console verification HTML unchanged.
+const publicPagePaths=[
+ resolve(outDir,'index.html'),
+ ...pages.map(page=>resolve(outDir,page.slug,'index.html')),
+];
+for(const filePath of publicPagePaths){
+ const original=readFileSync(filePath,'utf8');
+ const updated=withAdSenseCode(original);
+ const matches=updated.match(/pagead2\\.googlesyndication\\.com\\/pagead\\/js\\/adsbygoogle\\.js\\?client=ca-pub-9080692278127549/g)||[];
+ if(matches.length!==1)throw new Error('Expected one AdSense loader in ' + filePath + ', found ' + matches.length);
+ if(updated!==original)writeFileSync(filePath,updated);
+}
 }};}
 
