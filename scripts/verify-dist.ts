@@ -42,7 +42,7 @@ for (const url of urls) {
   const relative = url.pathname === '/' ? 'index.html' : `${url.pathname.slice(1)}index.html`;
   assert.ok(existsSync(resolve(root, relative)), `Missing generated page: ${relative}`);
   const pageHtml = readFileSync(resolve(root, relative), 'utf8');
-  const adsenseMatches = pageHtml.match(/pagead\.googlesyndication\.com\/pagead\/js\/adsbygoogle\.js\?client=ca-pub-9080692278127549/g) || [];
+  const adsenseMatches = pageHtml.match(/pagead2\.googlesyndication\.com\/pagead\/js\/adsbygoogle\.js\?client=ca-pub-9080692278127549/g) || [];
   assert.equal(adsenseMatches.length, 1, `Every generated page must include exactly one AdSense loader: ${relative}`);
   const adsensePosition = pageHtml.indexOf('pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-9080692278127549');
   assert.ok(adsensePosition > pageHtml.indexOf('<head>') && adsensePosition < pageHtml.indexOf('</head>'), `AdSense loader must be inside the head: ${relative}`);
