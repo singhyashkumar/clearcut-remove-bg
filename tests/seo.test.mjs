@@ -1,8 +1,19 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync, statSync } from 'node:fs';
-import { pages, enhanceHome, renderPage, robots, sitemap, schema } from '../scripts/seo.ts';
+import { pages, enhanceHome, renderPage, robots, sitemap, schema, withAdSenseCode } from '../scripts/seo.ts';
 import { renderTransparentPage } from '../scripts/content/transparent-renderer.ts';
+test('AdSense loader is inserted in the document head exactly once and remains idempotent',()=>{
+ const source='<!doctype html><html><head><title>Example</title></head><body></body></html>';
+ const result=withAdSenseCode(source);
+ const loader='https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-9080692278127549';
+ assert.equal((result.match(/pagead\\.googlesyndication\\.com\\/pagead\\/js\\/adsbygoogle\\.js\\?client=ca-pub-9080692278127549/g)||[]).length,1);
+ assert.ok(result.indexOf(loader)>result.indexOf('<head>'));
+ assert.ok(result.indexOf(loader)<result.indexOf('</head>'));
+ assert.equal(withAdSenseCode(result),result,'reapplying the build transform must not duplicate the script');
+ assert.throws(()=>withAdSenseCode('<html><body>missing head</body></html>'),/head is missing/);
+ assert.throws(()=>withAdSenseCode(result.replace('</head>','<script src="'+loader+'"></script></head>')),/duplicate AdSense loaders/);
+});
 /** Guides that intentionally carry more than the default five FAQs. */
 const expectedFaqs = slug => (slug === 'remove-background-cars' ? 7 : slug === 'transparent-background' ? 9 : slug === 'passport-exam-form-white-background' ? 6 : 5);
 test('search pages have unique canonical URLs, crawlable content and matching sitemap entries',()=>{
