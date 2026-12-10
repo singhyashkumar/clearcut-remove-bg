@@ -25,6 +25,7 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
+      - run: npm run verify:dist
       - run: npx wrangler deploy --dry-run
       - run: npx wrangler deploy --dry-run --config wrangler.staging.jsonc
       - run: npx wrangler deploy --dry-run --config wrangler.ads-staging.jsonc
