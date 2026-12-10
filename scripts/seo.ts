@@ -52,7 +52,7 @@ const adsenseScript = '<script async src="https://pagead2.googlesyndication.com/
  * The Cloudflare edge Worker adds the response-specific CSP nonce at runtime.
  */
 export function withAdSenseCode(html: string): string {
- const codePattern = /pagead\.googlesyndication\.com\/pagead\/js\/adsbygoogle\.js\?client=ca-pub-9080692278127549/g;
+ const codePattern = /pagead2\.googlesyndication\.com\/pagead\/js\/adsbygoogle\.js\?client=ca-pub-9080692278127549/g;
  const existing = html.match(codePattern) || [];
  if (existing.length > 1) throw new Error('A page contains duplicate AdSense loaders');
  if (existing.length === 1) return html;
@@ -511,7 +511,7 @@ const injectIntoHtmlTree=(directory: string): number => {
   }else if(entry.isFile()&&entry.name.toLowerCase().endsWith('.html')){
    const original=readFileSync(filePath,'utf8');
    const updated=withAdSenseCode(original);
-   const matches=updated.match(/pagead\.googlesyndication\.com\/pagead\/js\/adsbygoogle\.js\?client=ca-pub-9080692278127549/g)||[];
+   const matches=updated.match(/pagead2\.googlesyndication\.com\/pagead\/js\/adsbygoogle\.js\?client=ca-pub-9080692278127549/g)||[];
    if(matches.length!==1)throw new Error('Expected one AdSense loader in ' + filePath + ', found ' + matches.length);
    if(updated!==original)writeFileSync(filePath,updated);
    count+=1;
