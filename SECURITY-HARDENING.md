@@ -130,6 +130,29 @@ The existing application CSPs are static `<meta http-equiv="Content-Security-Pol
 
 Cloudflare Workers Free currently includes 100,000 requests/day. The production routes match HTML navigation paths only; images, AI models, CSS and JavaScript assets do not invoke this Worker. Monitor actual request volume before increasing route coverage. See Cloudflare's [Workers limits](https://developers.cloudflare.com/workers/platform/limits/), [route proxy model](https://developers.cloudflare.com/workers/configuration/routing/routes/) and Google's [AdSense CSP requirements](https://support.google.com/adsense/answer/16283098).
 
+#### Verified crawler WAF exception
+
+A crawler access exception is separate from the AdSense HTML snippet and separate from CSP. The static AdSense loader is served in each page's `<head>`; Google's verified AdSense crawler must also be able to fetch the public HTML without a Cloudflare challenge. Do not create a rule that trusts a raw `User-Agent` string such as `Mediapartners-Google`, because clients can spoof that header.
+
+After reviewing the Cloudflare Security Events page and only when a verified Google crawler is being challenged, add a **zone-level Custom Rule** for `clearcutt.in` before any custom block/challenge rules:
+
+- Name: `Allow verified crawlers to read public pages`
+- Expression:
+
+  ```
+  (cf.client.bot and http.request.method in {"GET" "HEAD"} and not starts_with(http.request.uri.path, "/api/"))
+  ```
+
+- Action: `Skip`
+- Select: `All remaining custom rules`, `All managed rules`, and `All rate limiting rules`. If Super Bot Fight Mode is enabled, skip its rules too. Select `Browser Integrity Check` under Skip products only if Security Events show it is the component challenging a verified crawler.
+- Place the rule before any challenge/block rules and keep matching-request logging enabled during validation.
+
+Cloudflare documents `cf.client.bot` as the known-good-bot signal available to all plans and recommends it for search-engine crawler exceptions. This rule is scoped to verified-bot GET/HEAD requests and excludes `/api/`; it does not trust an arbitrary user-agent header. Do not add `Bot Fight Mode` to the skip checklist on the Free plan: Cloudflare documents that custom skip rules cannot skip Bot Fight Mode (they can skip Super Bot Fight Mode). It may be necessary to review Bot Fight Mode separately if Security Events show it is challenging a verified bot.
+
+This is not a global firewall disable. It does not bypass DNS, origin errors, Worker routing, nor browser CSP. It only skips the selected Cloudflare zone security phases for requests that Cloudflare itself recognises as known good bots. The external AdSense JavaScript host `pagead2.googlesyndication.com` is not proxied through the Clearcutt zone, so a Clearcutt WAF rule cannot block or unblock that external script request.
+
+The repository's `robots.txt` now gives `Mediapartners-Google` an explicit `Allow: /` rule and keeps the same public crawl allowance for all other bots. Google says this crawler must not be disallowed in `robots.txt` for ads to serve. A WAF skip rule is only needed if Cloudflare actually challenges or blocks the verified crawler; it is not a substitute for the robots rule or the nonce-based CSP.
+
 #### AdSense staging setup (separate from the payment Worker)
 
 1. After the workflow is merged to `main`, open Cloudflare → Workers & Pages and create a blank Worker named exactly `clearcutt-ads-security-staging`. Creating a new Worker requires broader create permission; creating it manually avoids giving GitHub an account-wide Worker-create token. Do not add a route or custom domain.
