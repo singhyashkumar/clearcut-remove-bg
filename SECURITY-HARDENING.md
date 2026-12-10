@@ -151,7 +151,7 @@ Cloudflare documents `cf.client.bot` as the known-good-bot signal available to a
 
 This is not a global firewall disable. It does not bypass DNS, origin errors, Worker routing, nor browser CSP. It only skips the selected Cloudflare zone security phases for requests that Cloudflare itself recognises as known good bots. The external AdSense JavaScript host `pagead2.googlesyndication.com` is not proxied through the Clearcutt zone, so a Clearcutt WAF rule cannot block or unblock that external script request.
 
-The repository's `robots.txt` now gives `Mediapartners-Google` an explicit `Allow: /` rule and keeps the same public crawl allowance for all other bots. Google says this crawler must not be disallowed in `robots.txt` for ads to serve. A WAF skip rule is only needed if Cloudflare actually challenges or blocks the verified crawler; it is not a substitute for the robots rule or the nonce-based CSP.
+The repository's `robots.txt` now gives both `Mediapartners-Google` (the content/ad crawler) and `Google-Display-Ads-Bot` (the site-verification crawler) explicit `Allow: /` groups, while keeping the same public crawl allowance for all other bots. Google documents both crawlers and says they obey `robots.txt`. A WAF skip rule is only needed if Cloudflare actually challenges or blocks the verified crawler; it is not a substitute for the robots rule or the nonce-based CSP.
 
 #### AdSense staging setup (separate from the payment Worker)
 
