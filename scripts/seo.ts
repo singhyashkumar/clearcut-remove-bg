@@ -511,7 +511,7 @@ const publicPagePaths=[
 for(const filePath of publicPagePaths){
  const original=readFileSync(filePath,'utf8');
  const updated=withAdSenseCode(original);
- const matches=updated.match(/pagead2\\.googlesyndication\\.com\\/pagead\\/js\\/adsbygoogle\\.js\\?client=ca-pub-9080692278127549/g)||[];
+ const matches=updated.match(/pagead2\.googlesyndication\.com\/pagead\/js\/adsbygoogle\.js\?client=ca-pub-9080692278127549/g)||[];
  if(matches.length!==1)throw new Error('Expected one AdSense loader in ' + filePath + ', found ' + matches.length);
  if(updated!==original)writeFileSync(filePath,updated);
 }
