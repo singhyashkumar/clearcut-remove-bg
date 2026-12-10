@@ -117,6 +117,27 @@ The remaining rollout does not require TinyFish Agent, TinyBrowser, TinyMonitor 
 - Cloudflare WAF and response headers: inspect the actual API hostname first. A zone-level rule for `clearcutt.in` does not automatically protect a Worker reached directly through a `workers.dev` hostname. Apply only rules that match confirmed proxied traffic, preserve Razorpay webhook handling, and verify live response headers before adding HSTS or a restrictive CSP.
 - No production Worker deployment, D1 migration, secret rotation, WAF change or header-rule change is authorized by the staging workflow.
 
+### AdSense loader and nonce-based CSP rollout
+
+The AdSense publisher loader supplied by the site owner is added once to the `<head>` of every built HTML document. The build walks the output tree after Vite and the SEO generator have written the homepage, all 15 generated guide/landing pages and the 404 page. `npm run verify:dist` checks that each sitemap page has exactly one copy in its head. The loader is the public publisher tag; it is not an API secret and must not be moved into application runtime JavaScript.
+
+The existing application CSPs are static `<meta http-equiv="Content-Security-Policy">` policies. They remain in the repository as origin fallback policies, but they do not provide the per-response nonce AdSense requires. The new `worker/ads-security.ts` edge layer replaces those meta policies only on HTML responses that pass through the Worker and adds a fresh cryptographic nonce to every script element. It sets a matching HTTP CSP response header. It does not modify images, model files, JavaScript bundles, CSS, the payment Worker, D1 or Firebase.
+
+- Staging config: `wrangler.ads-staging.jsonc`, Worker `clearcutt-ads-security-staging`, workers.dev only, with `Content-Security-Policy-Report-Only`. It proxies the public site for testing but does not attach a custom-domain route.
+- Production config: `wrangler.ads-production.jsonc`, Worker `clearcutt-ads-security`, with HTML-only routes for the apex and www hostnames. It enforces the nonce policy and is intentionally not part of an automatic deploy workflow.
+- The Cloudflare Web Analytics beacon must be checked in the staging browser console under report-only mode. Do not enforce the production policy until the staging inspection confirms that the Analytics beacon, Firebase sign-in, Razorpay checkout and both image-processing modes still work. If Cloudflare injects its Analytics script after the Worker rewrite and that script lacks the response nonce, retain report-only mode until Analytics is integrated with the nonce or an approved alternative is chosen.
+- HTML responses are marked `private, no-store` because the generated nonce and CSP header must match on each response. Static assets are unaffected and remain cacheable.
+
+Cloudflare Workers Free currently includes 100,000 requests/day. The production routes match HTML navigation paths only; images, AI models, CSS and JavaScript assets do not invoke this Worker. Monitor actual request volume before increasing route coverage. See Cloudflare's [Workers limits](https://developers.cloudflare.com/workers/platform/limits/), [route proxy model](https://developers.cloudflare.com/workers/configuration/routing/routes/) and Google's [AdSense CSP requirements](https://support.google.com/adsense/answer/16283098).
+
+#### AdSense staging setup (separate from the payment Worker)
+
+1. After the workflow is merged to `main`, open Cloudflare → Workers & Pages and create a blank Worker named exactly `clearcutt-ads-security-staging`. Creating a new Worker requires broader create permission; creating it manually avoids giving GitHub an account-wide Worker-create token. Do not add a route or custom domain.
+2. Create a separate account-owned token scoped with the individual-Worker `Editor` role to the existing `clearcutt-ads-security-staging` Worker only. Save it in GitHub Actions secrets as `CLOUDFLARE_ADS_STAGING_API_TOKEN`. Keep the existing `CLOUDFLARE_API_TOKEN` dedicated to `clearcut-payments-staging`. Never share either token in chat.
+3. Run Actions → Deploy Clearcutt AdSense security layer to staging, choose `main`, and check `confirm_staging_deploy`. The workflow performs typecheck/tests and a Wrangler dry-run, then updates only the staging Worker.
+4. Open the staging Worker's workers.dev URL and check the homepage and representative generated pages. Confirm each response has a changing nonce in its CSP report-only header, each script tag has the matching nonce, the old CSP meta tag has been removed at the edge, and the AdSense tag appears once in the head. Inspect browser console violations and test Analytics, Firebase sign-in, Razorpay sandbox flow, Standard and Detailed model downloads, editing and export.
+5. Production Worker creation and route attachment are separate, manual release actions. A production token must be separately scoped to the production Worker and the `Workers Routes Write` permission for the `clearcutt.in` zone. Do not add route permissions to the staging token. Do not deploy `wrangler.ads-production.jsonc` or attach routes until the staging evidence has been reviewed and the owner explicitly authorises production rollout.
+
 ## Execution schedule and release gates
 
 | Order | Work | Release gate |
