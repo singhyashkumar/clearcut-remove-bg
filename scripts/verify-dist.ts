@@ -41,8 +41,12 @@ for (const lastmod of lastmods) assert.match(lastmod, /^(?:\d{4}-\d{2}-\d{2}|\d{
 for (const url of urls) {
   const relative = url.pathname === '/' ? 'index.html' : `${url.pathname.slice(1)}index.html`;
   assert.ok(existsSync(resolve(root, relative)), `Missing generated page: ${relative}`);
+  const pageHtml = readFileSync(resolve(root, relative), 'utf8');
+  const adsenseMatches = pageHtml.match(/pagead\.googlesyndication\.com\/pagead\/js\/adsbygoogle\.js\?client=ca-pub-9080692278127549/g) || [];
+  assert.equal(adsenseMatches.length, 1, `Every generated page must include exactly one AdSense loader: ${relative}`);
+  const adsensePosition = pageHtml.indexOf('pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-9080692278127549');
+  assert.ok(adsensePosition > pageHtml.indexOf('<head>') && adsensePosition < pageHtml.indexOf('</head>'), `AdSense loader must be inside the head: ${relative}`);
   if (url.pathname !== '/') {
-    const pageHtml = readFileSync(resolve(root, relative), 'utf8');
     assert.match(pageHtml, /<link rel="canonical" href="https:\/\/clearcutt\.in\/[^"]*\/">/, `Missing canonical for ${relative}`);
     const pageCsp = pageHtml.match(/Content-Security-Policy" content="([^"]*)"/)?.[1] ?? '';
     const imgSources = pageCsp.match(/img-src ([^;]*)/)?.[1].trim().split(/\s+/) ?? [];
