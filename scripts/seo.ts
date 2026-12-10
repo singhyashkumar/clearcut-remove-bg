@@ -44,6 +44,21 @@ import { comparisonStylesheet } from './content/guide-styles.ts';
 import { hindiDescription, hindiFaqs, hindiSections, hindiSlug, hindiTitle, hinglishSlug } from './content/hindi-page.ts';
 const githubProfile = 'https://github.com/singhyashkumar/clearcut-remove-bg';
 const instagramProfile = 'https://www.instagram.com/clearcutt.in/';
+
+const adsenseScript = '<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-9080692278127549" crossorigin="anonymous"></script>';
+
+/**
+ * Insert the site-wide AdSense loader once in the document head.
+ * The Cloudflare edge Worker adds the response-specific CSP nonce at runtime.
+ */
+export function withAdSenseCode(html: string): string {
+ const codePattern = /pagead\\.googlesyndication\\.com\\/pagead\\/js\\/adsbygoogle\\.js\\?client=ca-pub-9080692278127549/g;
+ const existing = html.match(codePattern) || [];
+ if (existing.length > 1) throw new Error('A page contains duplicate AdSense loaders');
+ if (existing.length === 1) return html;
+ if (!/<\\/head>/i.test(html)) throw new Error('Cannot add AdSense code: document head is missing');
+ return html.replace(/<\\/head>/i, `\\n${adsenseScript}\\n</head>`);
+}
 const releaseDate = '2026-11-14';
 // Content-update bookkeeping: dates must reflect when a page's meaningful content
 // actually changed, never the build time or the current date.
@@ -484,5 +499,27 @@ for(const slug of ['transparent-background','passport-exam-form-white-background
   pageHtml=pageHtml.replace(placeholder,`/assets/${bundle}`);
  }
  writeFileSync(pagePath,pageHtml);
+}
+// Apply the AdSense loader after all custom HTML pages have been generated.
+// This covers the homepage, all SEO/guide pages and any additional HTML output.
+const injectIntoHtmlTree=(directory: string): number => {
+ let count=0;
+ for(const entry of readdirSync(directory,{withFileTypes:true})){
+  const filePath=resolve(directory,entry.name);
+  if(entry.isDirectory()){
+   count+=injectIntoHtmlTree(filePath);
+  }else if(entry.isFile()&&entry.name.toLowerCase().endsWith('.html')){
+   const original=readFileSync(filePath,'utf8');
+   const updated=withAdSenseCode(original);
+   const matches=updated.match(/pagead\\.googlesyndication\\.com\\/pagead\\/js\\/adsbygoogle\\.js\\?client=ca-pub-9080692278127549/g)||[];
+   if(matches.length!==1)throw new Error(`Expected one AdSense loader in ${filePath}, found ${matches.length}`);
+   if(updated!==original)writeFileSync(filePath,updated);
+   count+=1;
+  }
+ }
+ return count;
+};
+const htmlPageCount=injectIntoHtmlTree(outDir);
+if(htmlPageCount<pages.length+1)throw new Error(`Expected AdSense code on the homepage and every generated page; found only ${htmlPageCount} HTML documents`);
 }}};}
 
