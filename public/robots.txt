@@ -1,3 +1,7 @@
+User-agent: Mediapartners-Google
+Allow: /
+Disallow: /THIRD_PARTY_NOTICES.md
+
 User-agent: *
 Allow: /
 Disallow: /THIRD_PARTY_NOTICES.md
