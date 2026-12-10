@@ -46,7 +46,7 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_ADS_STAGING_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: "09381bf1665f3499a6d51f83ba19aba8"
         run: |
-          test -n "$CLOUDFLARE_API_TOKEN" || { echo "::error::Add CLOUDFLARE_API_TOKEN as a GitHub Actions secret before deploying."; exit 1; }
+          test -n "$CLOUDFLARE_API_TOKEN" || { echo "::error::Add CLOUDFLARE_ADS_STAGING_API_TOKEN as a GitHub Actions secret before deploying."; exit 1; }
 
       - name: Wrangler dry-run — staging edge Worker
         env:
