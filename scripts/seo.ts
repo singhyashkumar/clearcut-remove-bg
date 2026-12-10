@@ -52,12 +52,12 @@ const adsenseScript = '<script async src="https://pagead2.googlesyndication.com/
  * The Cloudflare edge Worker adds the response-specific CSP nonce at runtime.
  */
 export function withAdSenseCode(html: string): string {
- const codePattern = /pagead\\.googlesyndication\\.com\\/pagead\\/js\\/adsbygoogle\\.js\\?client=ca-pub-9080692278127549/g;
+ const codePattern = /pagead\.googlesyndication\.com\/pagead\/js\/adsbygoogle\.js\?client=ca-pub-9080692278127549/g;
  const existing = html.match(codePattern) || [];
  if (existing.length > 1) throw new Error('A page contains duplicate AdSense loaders');
  if (existing.length === 1) return html;
- if (!/<\\/head>/i.test(html)) throw new Error('Cannot add AdSense code: document head is missing');
- return html.replace(/<\\/head>/i, `\\n${adsenseScript}\\n</head>`);
+ if (!/<\/head>/i.test(html)) throw new Error('Cannot add AdSense code: document head is missing');
+ return html.replace(/<\/head>/i, '\n' + adsenseScript + '\n</head>');
 }
 const releaseDate = '2026-11-14';
 // Content-update bookkeeping: dates must reflect when a page's meaningful content
@@ -511,8 +511,8 @@ const injectIntoHtmlTree=(directory: string): number => {
   }else if(entry.isFile()&&entry.name.toLowerCase().endsWith('.html')){
    const original=readFileSync(filePath,'utf8');
    const updated=withAdSenseCode(original);
-   const matches=updated.match(/pagead\\.googlesyndication\\.com\\/pagead\\/js\\/adsbygoogle\\.js\\?client=ca-pub-9080692278127549/g)||[];
-   if(matches.length!==1)throw new Error(`Expected one AdSense loader in ${filePath}, found ${matches.length}`);
+   const matches=updated.match(/pagead\.googlesyndication\.com\/pagead\/js\/adsbygoogle\.js\?client=ca-pub-9080692278127549/g)||[];
+   if(matches.length!==1)throw new Error(\`Expected one AdSense loader in \${filePath}, found \${matches.length}\`);
    if(updated!==original)writeFileSync(filePath,updated);
    count+=1;
   }
@@ -520,6 +520,6 @@ const injectIntoHtmlTree=(directory: string): number => {
  return count;
 };
 const htmlPageCount=injectIntoHtmlTree(outDir);
-if(htmlPageCount<pages.length+1)throw new Error(`Expected AdSense code on the homepage and every generated page; found only ${htmlPageCount} HTML documents`);
+if(htmlPageCount<pages.length+1)throw new Error(\`Expected AdSense code on the homepage and every generated page; found only \${htmlPageCount} HTML documents\`);
 }}};}
 
