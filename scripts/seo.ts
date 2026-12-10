@@ -512,7 +512,7 @@ const injectIntoHtmlTree=(directory: string): number => {
    const original=readFileSync(filePath,'utf8');
    const updated=withAdSenseCode(original);
    const matches=updated.match(/pagead\.googlesyndication\.com\/pagead\/js\/adsbygoogle\.js\?client=ca-pub-9080692278127549/g)||[];
-   if(matches.length!==1)throw new Error(\`Expected one AdSense loader in \${filePath}, found \${matches.length}\`);
+   if(matches.length!==1)throw new Error('Expected one AdSense loader in ' + filePath + ', found ' + matches.length);
    if(updated!==original)writeFileSync(filePath,updated);
    count+=1;
   }
@@ -520,6 +520,6 @@ const injectIntoHtmlTree=(directory: string): number => {
  return count;
 };
 const htmlPageCount=injectIntoHtmlTree(outDir);
-if(htmlPageCount<pages.length+1)throw new Error(\`Expected AdSense code on the homepage and every generated page; found only \${htmlPageCount} HTML documents\`);
+if(htmlPageCount<pages.length+1)throw new Error('Expected AdSense code on the homepage and every generated page; found only ' + htmlPageCount + ' HTML documents');
 }}};}
 
