@@ -525,8 +525,8 @@ for(const slug of ['transparent-background','passport-exam-form-white-background
 }
 // Apply the AdSense loader after all custom HTML pages have been generated.
 // This covers the homepage, all SEO/guide pages and any additional HTML output.
-// Only the homepage and generated, indexable content pages receive ads.
-// Preserve 404 and Google Search Console verification HTML unchanged.
+// The homepage and full editorial/guide pages receive one body ad unit.
+// About, Privacy and Contact pages stay ad-free; preserve 404 and Google verification HTML.
 const publicPagePaths=[
  {filePath:resolve(outDir,'index.html'),includeAdUnit:true},
  ...pages.map(page=>({filePath:resolve(outDir,page.slug,'index.html'),includeAdUnit:page.isGuide})),
