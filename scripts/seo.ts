@@ -463,7 +463,7 @@ export function renderPage(p: Page) {
 // Byte-identical to public/robots.txt. Disallow controls crawling only and does
 // not guarantee deindexing; no primary content page or crawler (including
 // Bingbot) is blocked.
-export const robots=`User-agent: Mediapartners-Google\nAllow: /\nDisallow: /THIRD_PARTY_NOTICES.md\n\nUser-agent: *\nAllow: /\nDisallow: /THIRD_PARTY_NOTICES.md\n\nSitemap: ${site}sitemap.xml\n`;
+export const robots=`User-agent: Mediapartners-Google\nAllow: /\nDisallow: /THIRD_PARTY_NOTICES.md\n\nUser-agent: Google-Display-Ads-Bot\nAllow: /\nDisallow: /THIRD_PARTY_NOTICES.md\n\nUser-agent: *\nAllow: /\nDisallow: /THIRD_PARTY_NOTICES.md\n\nSitemap: ${site}sitemap.xml\n`;
 // Sitemap lastmod: actual modification instants (ISO 8601 UTC) for URLs whose
 // content changed at a known commit time; date-only values are preserved where
 // that accurate day is already recorded and no newer change exists. Never set
