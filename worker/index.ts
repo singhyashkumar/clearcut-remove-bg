@@ -22,9 +22,14 @@ interface Env {
   RAZORPAY_WEBHOOK_SECRET?: string;
   FIREBASE_PROJECT_ID: string;
   DB: Database;
+  API_IP_RATE_LIMITER: RateLimitBinding;
+  USER_RATE_LIMITER: RateLimitBinding;
+  PRIVILEGED_RATE_LIMITER: RateLimitBinding;
   __testFetch?: typeof fetch;
 }
 type HeaderFields = Record<string, string>;
+type AuthenticatedUser = { uid: string; email: string | null; authTime: number };
+type RateLimitBinding = { limit(input: { key: string; delta?: number }): Promise<{ success: boolean }> };
 type OrderRow = { uid: string; amount_paise: number; currency: string; status: string; payment_id: string | null };
 type FirebaseClaims = {
   iss?: string; aud?: string; sub?: string; exp: number; iat: number; auth_time: number;
@@ -127,6 +132,11 @@ function adminUids(env: Env) {
   return new Set((env.REVIEW_ADMIN_UIDS || '').split(',').map(value => value.trim()).filter(Boolean));
 }
 
+function isFreshAdmin(user: AuthenticatedUser, allowlist: Set<string>) {
+  const authAge = Math.floor(Date.now() / 1000) - user.authTime;
+  return allowlist.has(user.uid) && Boolean(user.email) && authAge >= 0 && authAge <= ADMIN_AUTH_MAX_AGE_SECONDS;
+}
+
 // Deliberately separate from REVIEW_ADMIN_UIDS: security-report administrators
 // are an independent allowlist, configured server-side, with no default value.
 function securityAdminUids(env: Env) {
@@ -156,11 +166,12 @@ async function publicReviews(env: Env) {
   } catch { return json({ error: 'Reviews are temporarily unavailable.' }, 503); }
 }
 
-async function ownReview(env: Env, uid: string) {
+async function ownReview(env: Env, user: AuthenticatedUser) {
   try {
     const review = await env.DB.prepare(`SELECT id, display_name, rating, body, status, created_at, updated_at
-      FROM reviews WHERE uid = ?`).bind(uid).first();
-    return json({ review: review || null, is_admin: adminUids(env).has(uid) });
+      FROM reviews WHERE uid = ?`).bind(user.uid).first();
+    // Showing the moderation panel is only a UI hint; every moderation API independently rechecks freshness.
+    return json({ review: review || null, is_admin: adminUids(env).has(user.uid) });
   } catch { return json({ error: 'Could not load your review.' }, 503); }
 }
 
@@ -194,8 +205,8 @@ async function deleteReview(env: Env, uid: string) {
   } catch { return json({ error: 'Could not delete your review. Please retry.' }, 503); }
 }
 
-async function reviewQueue(env: Env, uid: string, status: string) {
-  if (!adminUids(env).has(uid)) return json({ error: 'Administrator access required.' }, 403);
+async function reviewQueue(env: Env, user: AuthenticatedUser, status: string) {
+  if (!isFreshAdmin(user, adminUids(env))) return json({ error: 'Administrator access requires a verified email, an allowlisted account and a recent sign-in.' }, 403);
   if (!['pending', 'approved', 'rejected'].includes(status)) return json({ error: 'Unknown review status.' }, 400);
   try {
     const result = await env.DB.prepare(`SELECT id, display_name, rating, body, status, created_at, updated_at,
@@ -204,8 +215,9 @@ async function reviewQueue(env: Env, uid: string, status: string) {
   } catch { return json({ error: 'Could not load the moderation queue.' }, 503); }
 }
 
-async function moderateReview(request: Request, env: Env, uid: string) {
-  if (!adminUids(env).has(uid)) return json({ error: 'Administrator access required.' }, 403);
+async function moderateReview(request: Request, env: Env, user: AuthenticatedUser) {
+  if (!isFreshAdmin(user, adminUids(env))) return json({ error: 'Administrator access requires a verified email, an allowlisted account and a recent sign-in.' }, 403);
+  const uid = user.uid;
   const body = await readJson(request);
   const reviewId = typeof body?.review_id === 'string' ? body.review_id : '';
   const action = body?.action;
@@ -346,6 +358,11 @@ async function handleRequest(request: Request, env: Env, headers: HeaderFields |
       const fetchImpl = env.__testFetch || fetch;
       const user = await requireUser(request, env, fetchImpl);
       if (!user) return json({ error: 'Sign in with Google to continue.' }, 401);
+      const privilegedRoute = url.pathname.startsWith('/api/admin/');
+      const userLimiter = privilegedRoute ? env.PRIVILEGED_RATE_LIMITER : env.USER_RATE_LIMITER;
+      if (!userLimiter) return json({ error: 'API protection is temporarily unavailable.' }, 503);
+      const rate = await userLimiter.limit({ key: `${user.uid}:${routeName(url.pathname)}` });
+      if (!rate.success) return json({ error: 'Too many requests. Please wait a minute and try again.' }, 429, { 'retry-after': '60' });
       if (user.email && ['/api/createOrder', '/api/verifyPayment', '/api/entitlement'].includes(url.pathname)) {
         try {
           await env.DB.prepare(`INSERT INTO accounts (uid, email, updated_at) VALUES (?, ?, unixepoch())
@@ -366,8 +383,7 @@ async function handleRequest(request: Request, env: Env, headers: HeaderFields |
       }
       if (url.pathname === '/api/admin/security-report') {
         const admins = securityAdminUids(env);
-        const authAge = Math.floor(Date.now() / 1000) - user.authTime;
-        if (!admins.size || !user.email || !admins.has(user.uid) || authAge > ADMIN_AUTH_MAX_AGE_SECONDS) {
+        if (!isFreshAdmin(user, admins)) {
           return json({ error: 'Administrator access requires a verified email, an allowlisted account and a recent sign-in.' }, 403);
         }
         try {
@@ -377,11 +393,11 @@ async function handleRequest(request: Request, env: Env, headers: HeaderFields |
       if (url.pathname === '/api/createOrder') return createOrder(request, env, user.uid, fetchImpl);
       if (url.pathname === '/api/verifyPayment') return verifyPayment(request, env, user.uid, fetchImpl);
       if (url.pathname === '/api/entitlement') return getEntitlement(env, user.uid);
-      if (url.pathname === '/api/reviews/mine') return ownReview(env, user.uid);
+      if (url.pathname === '/api/reviews/mine') return ownReview(env, user);
       if (url.pathname === '/api/reviews') return saveReview(request, env, user.uid);
       if (url.pathname === '/api/reviews/delete') return deleteReview(env, user.uid);
-      if (url.pathname === '/api/admin/reviews') return reviewQueue(env, user.uid, url.searchParams.get('status') || 'pending');
-      if (url.pathname === '/api/admin/reviews/moderate') return moderateReview(request, env, user.uid);
+      if (url.pathname === '/api/admin/reviews') return reviewQueue(env, user, url.searchParams.get('status') || 'pending');
+      if (url.pathname === '/api/admin/reviews/moderate') return moderateReview(request, env, user);
       return json({ error: 'Not found.' }, 404);
     })();
     return responseWithHeaders(response, headers);
@@ -398,7 +414,20 @@ export default {
     const headers = corsHeaders(request.headers.get('origin'), env);
     let response: Response;
     try {
-      response = await handleRequest(request, env, headers);
+      const pathname = new URL(request.url).pathname;
+      if (pathname.startsWith('/api/') && request.method !== 'OPTIONS') {
+        if (!env.API_IP_RATE_LIMITER) {
+          response = json({ error: 'API protection is temporarily unavailable.' }, 503, headers || {});
+        } else {
+          const clientIp = request.headers.get('cf-connecting-ip');
+          const ipRate = clientIp ? await env.API_IP_RATE_LIMITER.limit({ key: `${clientIp}:${routeName(pathname)}` }) : { success: true };
+          response = ipRate.success
+            ? await handleRequest(request, env, headers)
+            : json({ error: 'Too many requests. Please wait a minute and try again.' }, 429, { ...(headers || {}), 'retry-after': '60' });
+        }
+      } else {
+        response = await handleRequest(request, env, headers);
+      }
     } catch {
       response = json({ error: 'Service temporarily unavailable.' }, 503, headers || {});
     }

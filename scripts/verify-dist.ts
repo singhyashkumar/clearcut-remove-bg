@@ -41,8 +41,26 @@ for (const lastmod of lastmods) assert.match(lastmod, /^(?:\d{4}-\d{2}-\d{2}|\d{
 for (const url of urls) {
   const relative = url.pathname === '/' ? 'index.html' : `${url.pathname.slice(1)}index.html`;
   assert.ok(existsSync(resolve(root, relative)), `Missing generated page: ${relative}`);
+  const pageHtml = readFileSync(resolve(root, relative), 'utf8');
+  const adsenseMatches = pageHtml.match(/pagead2\.googlesyndication\.com\/pagead\/js\/adsbygoogle\.js\?client=ca-pub-9080692278127549/g) || [];
+  assert.equal(adsenseMatches.length, 1, `Every generated page must include exactly one AdSense loader: ${relative}`);
+  const adsensePosition = pageHtml.indexOf('pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-9080692278127549');
+  assert.ok(adsensePosition > pageHtml.indexOf('<head>') && adsensePosition < pageHtml.indexOf('</head>'), `AdSense loader must be inside the head: ${relative}`);
+  const guidePage = pages.find((candidate) => url.pathname === '/' + candidate.slug + '/');
+  const shouldHaveAdUnit = url.pathname === '/' || guidePage?.isGuide === true;
+  const adUnitMatches = pageHtml.match(/data-ad-slot="7696900766"/g) || [];
+  assert.equal(adUnitMatches.length, shouldHaveAdUnit ? 1 : 0, 'Unexpected AdSense Multiplex unit count for ' + relative);
+  if (shouldHaveAdUnit) {
+    assert.match(pageHtml, /data-ad-format="autorelaxed"/, 'Multiplex format missing for ' + relative);
+    assert.match(pageHtml, /data-ad-client="ca-pub-9080692278127549"/, 'AdSense publisher missing for ' + relative);
+    const unitPosition = pageHtml.indexOf('data-ad-slot="7696900766"');
+    const bodyStart = pageHtml.indexOf('<body');
+    const mainEnd = pageHtml.indexOf('</main>');
+    assert.ok(bodyStart >= 0 && mainEnd > bodyStart && unitPosition > bodyStart && unitPosition < mainEnd, 'AdSense unit must be inside main body content for ' + relative);
+    const pushPosition = pageHtml.indexOf('(adsbygoogle = window.adsbygoogle || []).push({});', unitPosition);
+    assert.ok(pushPosition > unitPosition && pushPosition < mainEnd, 'AdSense unit initialization must follow its unit markup for ' + relative);
+  }
   if (url.pathname !== '/') {
-    const pageHtml = readFileSync(resolve(root, relative), 'utf8');
     assert.match(pageHtml, /<link rel="canonical" href="https:\/\/clearcutt\.in\/[^"]*\/">/, `Missing canonical for ${relative}`);
     const pageCsp = pageHtml.match(/Content-Security-Policy" content="([^"]*)"/)?.[1] ?? '';
     const imgSources = pageCsp.match(/img-src ([^;]*)/)?.[1].trim().split(/\s+/) ?? [];

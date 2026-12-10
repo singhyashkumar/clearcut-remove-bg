@@ -49,9 +49,13 @@ function fakeDb() {
   return db;
 }
 
+const allowRateLimit = { limit: async () => ({ success: true }) };
+
 function env(fetchImpl, db = fakeDb()) {
   return {
-    __testFetch: fetchImpl, DB: db, FIREBASE_PROJECT_ID: projectId,
+    __testFetch: fetchImpl, DB: db,
+    API_IP_RATE_LIMITER: allowRateLimit, USER_RATE_LIMITER: allowRateLimit, PRIVILEGED_RATE_LIMITER: allowRateLimit,
+    FIREBASE_PROJECT_ID: projectId,
     PAYMENT_MODE: 'live', RAZORPAY_KEY_ID: 'rzp_live_public', RAZORPAY_KEY_SECRET: 'server-only-secret',
     RAZORPAY_WEBHOOK_SECRET: 'webhook-only-secret',
     PLAN_AMOUNT_PAISE: '9000', ALLOWED_ORIGINS: 'https://clearcutt.in'
@@ -79,6 +83,23 @@ test('live order uses server-fixed ₹90 price and never returns the secret', as
   assert.equal(result.amount, 9000);
   assert.equal(JSON.stringify(result).includes('server-only-secret'), false);
   assert.equal(db.calls.some(call => call.sql?.startsWith('INSERT INTO orders')), true);
+});
+
+test('Worker API rate limits reject excessive IP and authenticated-user requests', async () => {
+  const db = fakeDb();
+  const blocked = { limit: async () => ({ success: false }) };
+  const baseEnv = env(keyFetch, db);
+  const ipLimited = await worker.fetch(new Request('https://api.example/api/reviews', {
+    headers: { 'cf-connecting-ip': '198.51.100.10' }
+  }), { ...baseEnv, API_IP_RATE_LIMITER: blocked });
+  assert.equal(ipLimited.status, 429);
+  assert.equal(ipLimited.headers.get('retry-after'), '60');
+
+  const userLimited = await worker.fetch(new Request('https://api.example/api/security-report', {
+    headers: { ...authHeaders(), 'cf-connecting-ip': '198.51.100.10' }
+  }), { ...baseEnv, USER_RATE_LIMITER: blocked });
+  assert.equal(userLimited.status, 429);
+  assert.equal(userLimited.headers.get('retry-after'), '60');
 });
 
 test('wrong origin and invalid Firebase tokens are rejected', async () => {
@@ -293,7 +314,8 @@ test('signed-in users can inspect and delete only their own review', async () =>
     db.sqlite.prepare(`INSERT INTO reviews (id, uid, display_name, rating, body, status, created_at, updated_at)
       VALUES (?, ?, ?, ?, ?, 'pending', ?, ?)`).run('44444444-4444-4444-8444-444444444444', 'clearcut-user', 'Owner', 4, 'This review belongs to the currently authenticated account.', now, now);
     const workerEnv = { ...env(keyFetch, db), REVIEW_ADMIN_UIDS: 'clearcut-user' };
-    const mine = await reviewRequest('/api/reviews/mine', { workerEnv });
+    const adminClaims = { email: 'admin@example.com', email_verified: true };
+    const mine = await reviewRequest('/api/reviews/mine', { workerEnv, claims: adminClaims });
     const result = await mine.json();
     assert.equal(result.review.body, 'This review belongs to the currently authenticated account.');
     assert.equal(result.is_admin, true);
@@ -301,6 +323,34 @@ test('signed-in users can inspect and delete only their own review', async () =>
     const deleted = await reviewRequest('/api/reviews/delete', { method: 'POST', body: {}, workerEnv });
     assert.equal(deleted.status, 200);
     assert.equal(db.sqlite.prepare('SELECT COUNT(*) AS count FROM reviews').get().count, 0);
+  } finally { db.sqlite.close(); }
+});
+
+
+test('review administration requires a verified email and a sign-in within the last 10 minutes', async () => {
+  const db = reviewDb();
+  try {
+    const reviewId = '66666666-6666-4666-8666-666666666666';
+    db.sqlite.prepare(`INSERT INTO reviews (id, uid, display_name, rating, body, status, created_at, updated_at)
+      VALUES (?, ?, ?, ?, ?, 'pending', ?, ?)`).run(reviewId, 'reviewer-user', 'Reviewer', 5, 'A pending review that must remain inaccessible to stale or unverified administrators.', now, now);
+    const adminEnv = { ...env(keyFetch, db), REVIEW_ADMIN_UIDS: 'clearcut-user' };
+    const staleClaims = { email: 'admin@example.com', email_verified: true, auth_time: now - 601 };
+    const ownReview = await reviewRequest('/api/reviews/mine', { workerEnv: adminEnv, claims: staleClaims });
+    assert.equal((await ownReview.json()).is_admin, true, 'the UI may show the admin panel; the protected route still enforces reauthentication');
+    const stale = await reviewRequest('/api/admin/reviews?status=pending', {
+      workerEnv: adminEnv, claims: staleClaims
+    });
+    assert.equal(stale.status, 403);
+    const unverified = await reviewRequest('/api/admin/reviews?status=pending', {
+      workerEnv: adminEnv, claims: { email: 'admin@example.com', email_verified: false }
+    });
+    assert.equal(unverified.status, 403);
+    const staleModeration = await reviewRequest('/api/admin/reviews/moderate', {
+      method: 'POST', body: { review_id: reviewId, action: 'approve' }, workerEnv: adminEnv,
+      claims: { email: 'admin@example.com', email_verified: true, auth_time: now - 601 }
+    });
+    assert.equal(staleModeration.status, 403);
+    assert.equal(db.sqlite.prepare('SELECT status FROM reviews WHERE id = ?').get(reviewId).status, 'pending');
   } finally { db.sqlite.close(); }
 });
 
@@ -314,10 +364,11 @@ test('only configured administrators can moderate reviews and every decision is 
     const forbidden = await reviewRequest('/api/admin/reviews?status=pending', { workerEnv: ordinaryEnv });
     assert.equal(forbidden.status, 403);
     const adminEnv = { ...ordinaryEnv, REVIEW_ADMIN_UIDS: 'clearcut-user' };
-    const queue = await reviewRequest('/api/admin/reviews?status=pending', { workerEnv: adminEnv });
+    const adminClaims = { email: 'admin@example.com', email_verified: true };
+    const queue = await reviewRequest('/api/admin/reviews?status=pending', { workerEnv: adminEnv, claims: adminClaims });
     assert.equal((await queue.json()).reviews.length, 1);
     const approved = await reviewRequest('/api/admin/reviews/moderate', {
-      method: 'POST', body: { review_id: reviewId, action: 'approve', reason: 'Relevant first-hand product feedback.' }, workerEnv: adminEnv
+      method: 'POST', body: { review_id: reviewId, action: 'approve', reason: 'Relevant first-hand product feedback.' }, workerEnv: adminEnv, claims: adminClaims
     });
     assert.equal(approved.status, 200);
     assert.equal((await approved.json()).status, 'approved');

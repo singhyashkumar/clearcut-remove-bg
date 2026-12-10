@@ -1,0 +1,26 @@
+// Production route configuration only. Do not deploy until staging has
+// been inspected and the owner has explicitly authorised the production rollout.
+// Only HTML navigation paths are routed; static assets do not invoke this Worker.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "clearcutt-ads-security",
+  "main": "worker/ads-security.ts",
+  "compatibility_date": "2026-12-10",
+  "workers_dev": false,
+  "observability": {
+    "enabled": true,
+    "logs": {
+      "enabled": true,
+      "invocation_logs": false
+    }
+  },
+  "vars": {
+    "CSP_REPORT_ONLY": "false"
+  },
+  "routes": [
+    { "pattern": "clearcutt.in/", "zone_name": "clearcutt.in" },
+    { "pattern": "clearcutt.in/*/", "zone_name": "clearcutt.in" },
+    { "pattern": "www.clearcutt.in/", "zone_name": "clearcutt.in" },
+    { "pattern": "www.clearcutt.in/*/", "zone_name": "clearcutt.in" }
+  ]
+}

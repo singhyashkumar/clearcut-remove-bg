@@ -1,0 +1,61 @@
+name: Deploy Clearcutt AdSense security layer to staging
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_staging_deploy:
+        description: "Deploy clearcutt-ads-security-staging to workers.dev only"
+        type: boolean
+        required: true
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: clearcutt-ads-security-staging
+  cancel-in-progress: false
+
+jobs:
+  deploy-staging:
+    if: github.ref == 'refs/heads/main' && inputs.confirm_staging_deploy == true
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out main
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: "24"
+          cache: npm
+
+      - name: Install dependencies without lifecycle scripts
+        run: npm ci --ignore-scripts
+
+      - name: Type-check and test
+        run: |
+          npm run typecheck
+          npm test
+
+      - name: Verify staging token is present
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_ADS_STAGING_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: "09381bf1665f3499a6d51f83ba19aba8"
+        run: |
+          test -n "$CLOUDFLARE_API_TOKEN" || { echo "::error::Add CLOUDFLARE_ADS_STAGING_API_TOKEN as a GitHub Actions secret before deploying."; exit 1; }
+
+      - name: Wrangler dry-run — staging edge Worker
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_ADS_STAGING_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: "09381bf1665f3499a6d51f83ba19aba8"
+        run: npx wrangler deploy --dry-run --config wrangler.ads-staging.jsonc
+
+      - name: Deploy staging edge Worker only
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_ADS_STAGING_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: "09381bf1665f3499a6d51f83ba19aba8"
+        run: npx wrangler deploy --config wrangler.ads-staging.jsonc
