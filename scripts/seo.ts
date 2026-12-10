@@ -521,5 +521,5 @@ const injectIntoHtmlTree=(directory: string): number => {
 };
 const htmlPageCount=injectIntoHtmlTree(outDir);
 if(htmlPageCount<pages.length+1)throw new Error('Expected AdSense code on the homepage and every generated page; found only ' + htmlPageCount + ' HTML documents');
-}}};}
+}};}
 
