@@ -1,0 +1,107 @@
+name: Promote existing Clearcutt AdSense Worker to production
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_production_deploy:
+        description: "Attach the existing AdSense Worker to clearcutt.in and enforce its CSP"
+        type: boolean
+        required: true
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: clearcutt-ads-security-production
+  cancel-in-progress: false
+
+jobs:
+  deploy-production:
+    if: github.ref == 'refs/heads/main' && inputs.confirm_production_deploy == true
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out main
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: "24"
+          cache: npm
+
+      - name: Install dependencies without lifecycle scripts
+        run: npm ci --ignore-scripts
+
+      - name: Type-check and test
+        run: |
+          npm run typecheck
+          npm test
+
+      - name: Verify production deployment token is present
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_ADS_PRODUCTION_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: "09381bf1665f3499a6d51f83ba19aba8"
+        run: |
+          test -n "$CLOUDFLARE_API_TOKEN" || {
+            echo "::error::Add CLOUDFLARE_ADS_PRODUCTION_API_TOKEN as a GitHub Actions secret before production deployment."
+            exit 1
+          }
+
+      - name: Wrangler dry-run — existing Worker and production routes
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_ADS_PRODUCTION_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: "09381bf1665f3499a6d51f83ba19aba8"
+        run: npx wrangler deploy --dry-run --config wrangler.ads-production.jsonc
+
+      - name: Deploy existing Worker and attach live HTML routes
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_ADS_PRODUCTION_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: "09381bf1665f3499a6d51f83ba19aba8"
+        run: npx wrangler deploy --config wrangler.ads-production.jsonc
+
+      - name: Verify live homepage receives enforced nonce CSP and AdSense markup
+        shell: bash
+        run: |
+          set -euo pipefail
+          headers="$RUNNER_TEMP/clearcutt-live-headers.txt"
+          html="$RUNNER_TEMP/clearcutt-live-home.html"
+          verified=0
+          for attempt in 1 2 3 4 5 6; do
+            if curl -fsS --max-time 20 -D "$headers" -o "$html" "https://clearcutt.in/?ads_worker_verify=$GITHUB_RUN_ID"; then
+              if grep -qi '^content-security-policy:' "$headers"; then
+                verified=1
+                break
+              fi
+            fi
+            sleep 5
+          done
+          test "$verified" -eq 1 || {
+            echo "::error::Live homepage did not return an enforced Content-Security-Policy header."
+            exit 1
+          }
+          if grep -qi '^content-security-policy-report-only:' "$headers"; then
+            echo "::error::Live homepage is still returning Report-Only CSP."
+            exit 1
+          fi
+          nonce="$(sed -nE "s/.*script-src 'nonce-([^']+)'.*/\1/p" "$headers" | head -n 1)"
+          test -n "$nonce" || {
+            echo "::error::Could not extract a CSP script nonce from the live response."
+            exit 1
+          }
+          grep -Fq "nonce=\"$nonce\"" "$html" || {
+            echo "::error::No script element matched the live CSP nonce."
+            exit 1
+          }
+          grep -Fq 'pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-9080692278127549' "$html" || {
+            echo "::error::AdSense loader was not found in the live homepage."
+            exit 1
+          }
+          grep -Fq '(adsbygoogle = window.adsbygoogle || []).push({});' "$html" || {
+            echo "::error::AdSense Multiplex initialization was not found in the live homepage."
+            exit 1
+          }
+          echo "Live homepage returned enforced nonce CSP and the AdSense loader/unit markup."
