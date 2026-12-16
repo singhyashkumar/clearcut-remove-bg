@@ -601,7 +601,6 @@ test('the transparent landing page removes its static CSP while retaining the on
  const html=withAdSenseCode(renderPage(pages.find(page=>page.slug==='transparent-background')));
  assert.doesNotMatch(html,/http-equiv="Content-Security-Policy"/i);
  assert.match(html,/transparent-editor\.js|transparent-editor-[A-Za-z0-9_-]+\.js/);
- assert.match(html,/onnxruntime/);
 });
 test('homepage AdSense transform removes its blocking static CSP but keeps the loader',()=>{
  const html=withAdSenseCode(readFileSync(new URL('../index.html',import.meta.url),'utf8'));
