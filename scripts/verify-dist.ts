@@ -5,6 +5,7 @@ import { resolve } from 'node:path';
 
 const root = resolve('dist');
 const html = readFileSync(resolve(root, 'index.html'), 'utf8');
+assert.doesNotMatch(html, /http-equiv=[\"']Content-Security-Policy[\"']/i, 'homepage must not retain the static CSP meta policy that blocks AdSense without a response nonce');
 const sitemap = readFileSync(resolve(root, 'sitemap.xml'), 'utf8');
 const robots = readFileSync(resolve(root, 'robots.txt'), 'utf8');
 const llms = readFileSync(resolve(root, 'llms.txt'), 'utf8');
@@ -62,9 +63,7 @@ for (const url of urls) {
   }
   if (url.pathname !== '/') {
     assert.match(pageHtml, /<link rel="canonical" href="https:\/\/clearcutt\.in\/[^"]*\/">/, `Missing canonical for ${relative}`);
-    const pageCsp = pageHtml.match(/Content-Security-Policy" content="([^"]*)"/)?.[1] ?? '';
-    const imgSources = pageCsp.match(/img-src ([^;]*)/)?.[1].trim().split(/\s+/) ?? [];
-    assert.ok(imgSources.includes("'self'") && imgSources.includes('data:'), `Static page CSP must allow self-hosted and data images for ${relative}`);
+    assert.doesNotMatch(pageHtml, /http-equiv=[\"']Content-Security-Policy[\"']/i, `Static page must not retain a CSP meta policy that blocks AdSense without a response nonce: ${relative}`);
     const mediaAttrs = [...pageHtml.matchAll(/<(?:img|source)\s([^>]*)>/g)].map(match => match[1]);
     for (const attrs of mediaAttrs) {
       const src = attrs.match(/(?:^|\s)src="([^"]*)"/);
@@ -94,9 +93,7 @@ assert.ok(editorScript, 'transparent page must reference the hashed editor bundl
 assert.ok(editorStylesheet, 'transparent page must reference the hashed editor stylesheet');
 assert.ok(existsSync(resolve(root, editorScript[1].slice(1))), `Missing editor bundle: ${editorScript[1]}`);
 assert.ok(existsSync(resolve(root, editorStylesheet[1].slice(1))), `Missing editor stylesheet: ${editorStylesheet[1]}`);
-assert.match(transparentHtml, /'wasm-unsafe-eval'/, 'transparent page CSP must allow the WebAssembly inference runtime');
-assert.match(transparentHtml, /worker-src 'self' blob:/, 'transparent page CSP must allow the runtime workers');
-assert.match(transparentHtml, /object-src 'none'/, 'transparent page CSP must keep object-src closed');
+assert.doesNotMatch(transparentHtml, /http-equiv=[\"']Content-Security-Policy[\"']/i, 'transparent page must not retain a static CSP meta policy that blocks AdSense without a response nonce');
 assert.doesNotMatch(transparentHtml, /razorpay|googleapis|firebase/, 'transparent page must not ship payment or authentication code or CSP origins');
 
 const socialCard = readFileSync(resolve(root, 'artwork/clearcut-social-card.png'));

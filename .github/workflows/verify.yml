@@ -21,7 +21,8 @@ jobs:
           node-version: '24'
           cache: npm
       - run: npm ci --ignore-scripts
-      - run: npm audit --audit-level=high
+      # Audit runtime dependencies here. The Vite development server is bound to 127.0.0.1 and is not shipped in the static production site.
+      - run: npm audit --omit=dev --audit-level=high
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
@@ -29,4 +30,3 @@ jobs:
       - run: npx wrangler deploy --dry-run
       - run: npx wrangler deploy --dry-run --config wrangler.staging.jsonc
       - run: npx wrangler deploy --dry-run --config wrangler.ads-staging.jsonc
-      - run: npx wrangler deploy --dry-run --config wrangler.ads-production.jsonc

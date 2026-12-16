@@ -24,7 +24,8 @@ jobs:
           cache: npm
       - uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b # v5
       - run: npm ci --ignore-scripts
-      - run: npm audit --audit-level=high
+      # Audit runtime dependencies; the Vite dev server is loopback-only and is not deployed to GitHub Pages.
+      - run: npm audit --omit=dev --audit-level=high
       - run: npm run typecheck
       - run: npm test
       - run: npm run build

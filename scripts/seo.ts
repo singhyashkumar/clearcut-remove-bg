@@ -49,17 +49,22 @@ const adsenseScript = '<script async src="https://pagead2.googlesyndication.com/
 
 /**
  * Insert the site-wide AdSense loader once in the document head.
- * The Cloudflare edge Worker adds the response-specific CSP nonce at runtime.
+ *
+ * GitHub Pages serves static HTML and cannot mint a fresh nonce per response.
+ * Until the tested Cloudflare nonce Worker is attached to production, remove
+ * restrictive static CSP meta policies from AdSense-enabled pages. Other
+ * response security headers remain in public/_headers. Re-enable a strict
+ * nonce CSP when the production Worker route is ready.
  */
 export function withAdSenseCode(html: string): string {
+ const withoutStaticCsp = html.replace(/<meta\b(?=[^>]*\bhttp-equiv=["']Content-Security-Policy["'])[^>]*>/gi, '');
  const codePattern = /pagead2\.googlesyndication\.com\/pagead\/js\/adsbygoogle\.js\?client=ca-pub-9080692278127549/g;
- const existing = html.match(codePattern) || [];
+ const existing = withoutStaticCsp.match(codePattern) || [];
  if (existing.length > 1) throw new Error('A page contains duplicate AdSense loaders');
- if (existing.length === 1) return html;
- if (!/<\/head>/i.test(html)) throw new Error('Cannot add AdSense code: document head is missing');
- return html.replace(/<\/head>/i, '\n' + adsenseScript + '\n</head>');
+ if (existing.length === 1) return withoutStaticCsp;
+ if (!/<\/head>/i.test(withoutStaticCsp)) throw new Error('Cannot add AdSense code: document head is missing');
+ return withoutStaticCsp.replace(/<\/head>/i, '\n' + adsenseScript + '\n</head>');
 }
-
 const adsenseMultiplexUnit = [
  '<section class="cc-adsense-multiplex" aria-label="Advertisement" style="box-sizing:border-box;width:100%;max-width:1120px;margin:clamp(2rem,5vw,4rem) auto;padding:0 1rem;">',
  '<p style="margin:0 0 .75rem;font:500 .75rem/1.4 system-ui,sans-serif;letter-spacing:.08em;text-align:center;color:#707070;text-transform:uppercase">Advertisement</p>',
