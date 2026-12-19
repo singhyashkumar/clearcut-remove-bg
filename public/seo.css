@@ -50,3 +50,16 @@
 .car-gallery figcaption{font-size:13px;line-height:1.6;color:var(--muted);margin-top:8px}
 @media(max-width:767px){.car-gallery{margin-bottom:36px}.car-gallery-grid{gap:14px}}
 @media(max-width:767px){.guide-visual{margin-bottom:36px}.guide-visual-image{border-radius:14px}.guide-demo{margin-top:36px}.guide-demo summary{padding:16px 18px}.guide-demo figure{padding:16px}}
+
+
+/* Existing car guide: embed the shared local AI editor without changing its URL or page shell. */
+.car-tool{max-width:920px;margin:28px auto 36px;padding:clamp(18px,3vw,30px);border:1px solid #e5ebe5;border-radius:20px;background:#f8faf7;box-shadow:0 12px 36px rgba(32,55,47,.07)}
+.car-tool-heading{max-width:680px;margin:0 auto 18px;text-align:center}
+.car-tool-heading>span{color:#1d705b;font-size:10px;font-weight:800;letter-spacing:1.4px}
+.car-tool-heading h2{margin:7px 0 8px;color:#20372f;font:700 clamp(22px,3vw,30px)/1.2 Poppins,Arial,sans-serif}
+.car-tool-heading p{margin:0;color:#65736a;font-size:13px;line-height:1.65}
+.car-tool .t-editor-app{max-width:780px;margin:0 auto;border:1px solid #e5ebe5;border-radius:16px;background:#fff;overflow:hidden}
+.car-tool .upload-panel{padding:24px 20px}
+.car-tool .model-note{max-width:58ch}
+.car-tool .t-editor-app .primary{min-height:48px}
+@media(max-width:640px){.car-tool{margin:22px 0 28px;padding:14px 10px;border-radius:15px}.car-tool-heading{text-align:left;padding:0 5px}.car-tool-heading h2{font-size:22px}.car-tool-heading p{font-size:12px}.car-tool .upload-panel{padding:20px 12px}}
