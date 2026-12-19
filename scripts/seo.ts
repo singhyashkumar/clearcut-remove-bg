@@ -39,6 +39,7 @@ import { carPage } from './content/car-page.ts';
 import { transparentPage } from './content/transparent-page.ts';
 import { renderTransparentPage } from './content/transparent-renderer.ts';
 import { renderPassportPage } from './content/passport-renderer.ts';
+import { renderCarPage } from './content/car-renderer.ts';
 import { renderCarGallery } from './content/car-examples.ts';
 import { comparisonStylesheet } from './content/guide-styles.ts';
 import { hindiDescription, hindiFaqs, hindiSections, hindiSlug, hindiTitle, hinglishSlug } from './content/hindi-page.ts';
@@ -456,6 +457,7 @@ export function renderPage(p: Page) {
  // removed; tests/seo.test.mjs now asserts the page's SEO structure directly).
  if(p.slug==='transparent-background')return renderTransparentPage({linksHtml:links(),lastModified:p.lastModified});
  if(p.slug==='passport-exam-form-white-background'&&p.india)return renderPassportPage({title:p.title,description:p.description,h1:p.h1,lead:p.lead,lastModified:p.lastModified,editorialDate:p.editorialDate,indiaBody:p.indiaBody,faqs:p.faqs,linksHtml:links()});
+ if(p.slug==='remove-background-cars')return renderCarPage({title:p.title,description:p.description,h1:p.h1,lastModified:p.lastModified,sections:p.sections as readonly GuideSection[],faqs:p.faqs,linksHtml:links()});
  const stylesheet = p.slug === 'remove-background-cars' ? comparisonStylesheet : '/seo.css';
  const sharedHtml=protectEmails(renderPageBase(p))
   .replace('property="og:site_name" content="Clearcutt Remove BG"','property="og:site_name" content="Clearcutt"')
@@ -519,7 +521,7 @@ const assets=readdirSync(resolve(outDir,'assets'));
 const editorJs=assets.filter(file=>/^transparent-editor-[A-Za-z0-9_-]+\.js$/.test(file));
 const editorCss=assets.filter(file=>/^transparent-editor-[A-Za-z0-9_-]+\.css$/.test(file));
 if(editorJs.length!==1||editorCss.length!==1)throw new Error(`Expected exactly one transparent-editor JS and CSS bundle, got ${JSON.stringify({editorJs,editorCss})}`);
-for(const slug of ['transparent-background','passport-exam-form-white-background']){
+for(const slug of ['transparent-background','passport-exam-form-white-background','remove-background-cars']){
  const pagePath=resolve(outDir,slug,'index.html');
  let pageHtml=readFileSync(pagePath,'utf8');
  for(const [placeholder,bundle] of [['/assets/transparent-editor.js',editorJs[0]],['/assets/transparent-editor.css',editorCss[0]]] as const){
