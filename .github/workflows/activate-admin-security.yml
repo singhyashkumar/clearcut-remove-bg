@@ -158,7 +158,7 @@ jobs:
             `Unexpected pending production migrations: ${files.join(', ') || 'unparsed output'}. Stop for manual review; no migration has been applied.`
           );
           const apply = files.length === 1;
-          appendFileSync(process.env.GITHUB_OUTPUT, `apply_0005=${apply ? 'true' : 'false'}\\n`);
+          appendFileSync(process.env.GITHUB_OUTPUT, `apply_0005=${apply ? 'true' : 'false'}\n`);
           console.log(apply ? 'Only 0005_login_identity.sql is pending.' : 'No migrations are pending.');
           NODE
 
@@ -190,10 +190,11 @@ jobs:
         run: |
           set -euo pipefail
           headers="$RUNNER_TEMP/security-api-headers.txt"
-          status="$(curl --silent --show-error --output /dev/null --dump-header "$headers" --write-out '%{http_code}' \\
-            --request OPTIONS "$SECURITY_API_BASE_URL/api/admin/security-report" \\
-            --header 'Origin: https://clearcutt.in' \\
-            --header 'Access-Control-Request-Method: GET' \\
+          api_base="${SECURITY_API_BASE_URL%/}"
+          status="$(curl --silent --show-error --output /dev/null --dump-header "$headers" --write-out '%{http_code}' \
+            --request OPTIONS "$api_base/api/admin/security-report" \
+            --header 'Origin: https://clearcutt.in' \
+            --header 'Access-Control-Request-Method: GET' \
             --header 'Access-Control-Request-Headers: authorization')"
           test "$status" = "204" || {
             echo "::error::Security API CORS preflight returned HTTP $status; check the production Worker URL and ALLOWED_ORIGINS."
