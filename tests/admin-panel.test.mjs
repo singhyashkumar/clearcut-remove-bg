@@ -11,6 +11,8 @@ test('admin route is deliberately unindexed and uses the dedicated security API 
   assert.match(html, /src="\/src\/admin\.ts"/);
   assert.doesNotMatch(html, /adsbygoogle|data-ad-slot/);
   assert.match(vite, /admin: resolve\('admin\/index\.html'\)/);
+  assert.match(vite, /<title>Clearcutt Admin/);
+  assert.match(vite, /\[securityApiBase\]\.filter\(Boolean\)/);
 });
 test('admin interface requires the server-authenticated report and never trusts browser identity for authorization', () => {
   assert.match(source, /getGoogleAuthToken/);

@@ -11,7 +11,6 @@ export default defineConfig(({ mode }) => {
   const paymentApi = env.VITE_PAYMENT_API_BASE_URL || process.env.VITE_PAYMENT_API_BASE_URL || '';
   const apiBase = env.VITE_API_BASE_URL || process.env.VITE_API_BASE_URL || paymentApi;
   const securityApiBase = env.VITE_SECURITY_API_BASE_URL || process.env.VITE_SECURITY_API_BASE_URL || '';
-  const apiBases = [apiBase, securityApiBase].filter(Boolean);
 
   return {
     base: process.env.PUBLIC_BASE_PATH || '/',
@@ -21,6 +20,11 @@ export default defineConfig(({ mode }) => {
         transformIndexHtml(html, context) {
           if (!context.server) html = html.replace(' http://127.0.0.1:5001', '');
           const origins = new Set<string>();
+          // The admin surface talks only to its security API; it does not need
+          // the payment Worker origin that the main application uses.
+          const apiBases = /<title>Clearcutt Admin<\/title>/i.test(html)
+            ? [securityApiBase].filter(Boolean)
+            : [apiBase, securityApiBase].filter(Boolean);
           for (const base of apiBases) {
             try { origins.add(new URL(base).origin); }
             catch { throw new Error('The configured API base URL must be valid.'); }
