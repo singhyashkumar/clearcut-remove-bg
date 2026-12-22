@@ -256,6 +256,11 @@ test('the transparent landing page targets the tool query and keeps its comparis
  assert.doesNotMatch(car,/guide-comparison--cars/,'the car guide no longer uses the generic illustrated comparison');
  assert.doesNotMatch(car,/cars-960\.webp/,'the old illustrated comparison must not be referenced');
  assert.match(car,/href="\/seo\.css\?v=[a-f0-9]{12}"/);
+ const carGallery=car.match(/<section class="car-gallery"[\s\S]*?<\/section>/)[0];
+ const carImages=[...carGallery.matchAll(/<img[^>]+>/g)].map(match=>match[0]);
+ assert.equal(carImages.length,5,'all five vehicle examples should remain available');
+ assert.ok(carImages.every(image=>image.includes('loading="lazy"')&&image.includes('fetchpriority="low"')),'car examples must load lazily at low priority below the editor');
+ assert.doesNotMatch(carGallery,/fetchpriority="high"/);
 });
 test('the transparent landing page mounts the shared editor with upload, processing and editing panels',()=>{
  const html=renderPage(pages.find(page=>page.slug==='transparent-background'));
@@ -278,6 +283,12 @@ test('the transparent landing page mounts the shared editor with upload, process
  // Progressive enhancement: stable bundle placeholders, hashed at build time.
  assert.match(html,/href="\/assets\/transparent-editor\.css"/);
  assert.match(html,/<script type="module" src="\/assets\/transparent-editor\.js"><\/script>/);
+ const rail=html.match(/<div class="t-sample-track"[\s\S]*?<\/div>/)[0];
+ assert.equal((rail.match(/<img[^>]+\ssrc=/g)||[]).length,1,'only the first sample thumbnail should download at initial render');
+ assert.equal((rail.match(/data-sample-src=/g)||[]).length,4,'off-screen horizontal samples should keep deferred image URLs');
+ const editorSource=readFileSync(new URL('../src/transparent-editor.ts',import.meta.url),'utf8');
+ assert.match(editorSource,/new IntersectionObserver/,'sample images should load as they approach the horizontal viewport');
+ assert.match(editorSource,/root: sampleTrack/,'sample image observer should be scoped to the horizontal sample rail');
 });
 test('the transparent hero gives the workspace the full row while processing or editing',()=>{
  const css=readFileSync(new URL('../src/transparent.css',import.meta.url),'utf8');
