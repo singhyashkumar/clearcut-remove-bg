@@ -16,6 +16,31 @@ import {initEditor} from './editor-core.ts';
 initEditor();
 
 const sampleTrack = document.getElementById('t-sample-track');
+
+if (sampleTrack) {
+  const deferredImages = [...sampleTrack.querySelectorAll<HTMLImageElement>('img[data-sample-src]')];
+  const loadSampleImage = (image: HTMLImageElement) => {
+    const source = image.dataset.sampleSrc;
+    if (!source) return;
+    image.src = source;
+    delete image.dataset.sampleSrc;
+  };
+
+  if (deferredImages.length && 'IntersectionObserver' in window) {
+    const sampleObserver = new IntersectionObserver(entries => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue;
+        const image = entry.target as HTMLImageElement;
+        loadSampleImage(image);
+        sampleObserver.unobserve(image);
+      }
+    }, { root: sampleTrack, rootMargin: '0px 180px', threshold: 0.01 });
+    for (const image of deferredImages) sampleObserver.observe(image);
+  } else {
+    deferredImages.forEach(loadSampleImage);
+  }
+}
+
 const samplePrevious = document.querySelector<HTMLButtonElement>('[data-sample-prev]');
 const sampleNext = document.querySelector<HTMLButtonElement>('[data-sample-next]');
 

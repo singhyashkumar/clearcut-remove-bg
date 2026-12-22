@@ -137,15 +137,19 @@ export function initMobileMenu(menu: HTMLDetailsElement | null) {
   });
 }
 
-export function initHeroAnimation(image: HTMLImageElement, motion: MediaQueryList, preference: HTMLInputElement | null, storage?: Storage) {
+export function initHeroAnimation(image: HTMLImageElement, motion: MediaQueryList, preference: HTMLInputElement | null, storage?: Storage, mobile?: MediaQueryList | null) {
   image.onerror = () => {
     if (image.getAttribute('src') === image.dataset.animationSrc) image.src = image.dataset.posterSrc!;
   };
   let saved: string | null | undefined = null;
   try { saved = storage?.getItem('clearcut-hero-motion'); } catch {}
   const update = () => {
-    const animate = saved === 'on';
-    if (preference) preference.checked = animate;
+    const blocked = motion.matches || mobile?.matches === true;
+    const animate = saved === 'on' && !blocked;
+    if (preference) {
+      preference.checked = animate;
+      preference.disabled = blocked;
+    }
     image.src = (animate ? image.dataset.animationSrc : image.dataset.posterSrc)!;
   };
   preference?.addEventListener('change', () => {
@@ -154,18 +158,34 @@ export function initHeroAnimation(image: HTMLImageElement, motion: MediaQueryLis
     update();
   });
   motion.addEventListener('change', update);
+  mobile?.addEventListener('change', update);
   update();
+}
+
+export function initHeroDemo(image: HTMLImageElement | null, playButton: HTMLButtonElement | null, baseUrl: string) {
+  if (!image || !playButton) return;
+  playButton.addEventListener('click', () => {
+    image.src = `${baseUrl}artwork/hero-demo.gif`;
+    image.alt = 'Animated Clearcutt background removal demonstration';
+    playButton.hidden = true;
+  }, { once: true });
 }
 
 if (typeof document !== 'undefined') {
   import('./reviews.ts').then(({ initReviews }) => initReviews(document.querySelector('#reviews'))).catch(() => {});
+  initHeroDemo(
+    document.getElementById('hero-animation') as HTMLImageElement | null,
+    document.getElementById('hero-play') as HTMLButtonElement | null,
+    import.meta.env.BASE_URL
+  );
   initLanding(document);
   initFinishPreview(document.querySelector<HTMLElement>('.finish-preview'));
   initMobileMenu(document.querySelector<HTMLDetailsElement>('.mobile-menu'));
   let storage;
   try { storage = window.localStorage; } catch {}
   const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const mobile = window.matchMedia('(max-width: 767px)');
   const preference = document.querySelector<HTMLInputElement>('#hero-motion');
-  for (const image of document.querySelectorAll<HTMLImageElement>('[data-animation-src]')) initHeroAnimation(image, motion, preference, storage);
+  for (const image of document.querySelectorAll<HTMLImageElement>('[data-animation-src]')) initHeroAnimation(image, motion, preference, storage, mobile);
 }
 

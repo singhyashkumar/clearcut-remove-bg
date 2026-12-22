@@ -51,7 +51,11 @@ const sampleRail = '<section class="t-sample-rail" aria-labelledby="t-sample-hea
   '<div class="t-sample-head"><div><p class="t-sample-kicker">NO PHOTO? TRY A SAMPLE</p><h2 id="t-sample-heading">Choose a subject</h2><p class="t-sample-summary">Load an example straight into the editor.</p></div>' +
   '<div class="t-sample-controls"><button class="t-sample-arrow" type="button" data-sample-prev aria-label="Previous sample images" disabled>‹</button><button class="t-sample-arrow" type="button" data-sample-next aria-label="Next sample images">›</button></div></div>' +
   '<div class="t-sample-track" id="t-sample-track" tabindex="0" aria-label="Sample images to try">' +
-  sampleArtwork.map(sample => '<button class="t-sample-card" type="button" data-sample-file="' + escapeHtml(sample.file) + '" aria-label="Load ' + escapeHtml(sample.title.toLowerCase()) + ' sample into the editor"><span class="t-sample-thumb"><img src="/artwork/gallery/' + escapeHtml(sample.file) + '.webp" alt="" width="960" height="640" loading="lazy" decoding="async"></span><span class="t-sample-name">' + escapeHtml(sample.title) + '<span aria-hidden="true">↗</span></span><span class="t-sample-caption">' + escapeHtml(sample.detail) + '</span></button>').join('') +
+  sampleArtwork.map((sample, index) => {
+    const imagePath = '/artwork/gallery/' + escapeHtml(sample.file) + '.webp';
+    const imageSource = index === 0 ? 'src="' + imagePath + '"' : 'data-sample-src="' + imagePath + '"';
+    return '<button class="t-sample-card" type="button" data-sample-file="' + escapeHtml(sample.file) + '" aria-label="Load ' + escapeHtml(sample.title.toLowerCase()) + ' sample into the editor"><span class="t-sample-thumb"><img ' + imageSource + ' alt="" width="960" height="640" loading="lazy" fetchpriority="low" decoding="async"></span><span class="t-sample-name">' + escapeHtml(sample.title) + '<span aria-hidden="true">↗</span></span><span class="t-sample-caption">' + escapeHtml(sample.detail) + '</span></button>';
+  }).join('') +
   '</div><p class="t-sample-note">Select a subject to start a background-removal run on your device.</p></section>';
 const benefitStrip = `<div class="trust-strip" role="list"><span role="listitem">✧ Free · no watermark</span><span role="listitem">◇ No account required</span><span role="listitem">↙ Transparent PNG downloads</span><span role="listitem">♧ Processed on your device</span></div>`;
 

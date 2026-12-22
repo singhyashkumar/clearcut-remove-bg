@@ -74,15 +74,13 @@ export const carPrimaryImage = {
 const gallerySizes = '(max-width: 767px) calc(100vw - 70px), 736px';
 
 /**
- * Responsive example gallery for the car guide. Renders below the page
- * metadata and before the guide sections; the first image is the only
- * above-the-fold candidate, so only it gets fetch priority.
+ * Responsive example gallery for the car guide. It appears below the editor,
+ * so every example is loaded lazily at low priority.
  */
 export function renderCarGallery(): string {
-  const items = carExamples.map((example, index) => {
+  const items = carExamples.map(example => {
     const base = `${carExamplesBase}/${example.file}`;
-    const priority = index === 0 ? ' fetchpriority="high"' : ' loading="lazy"';
-    return `<li><figure class="car-gallery-item"><div class="car-gallery-frame"><picture><source type="image/webp" srcset="${base}-480.webp 480w, ${base}-960.webp 960w" sizes="${gallerySizes}"><img src="${base}.jpg" alt="${escapeHtml(example.alt)}" width="${example.width}" height="${example.height}" decoding="async"${priority}></picture></div><figcaption>${escapeHtml(example.caption)}</figcaption></figure></li>`;
+    return `<li><figure class="car-gallery-item"><div class="car-gallery-frame"><picture><source type="image/webp" srcset="${base}-480.webp 480w, ${base}-960.webp 960w" sizes="${gallerySizes}"><img src="${base}.jpg" alt="${escapeHtml(example.alt)}" width="${example.width}" height="${example.height}" loading="lazy" fetchpriority="low" decoding="async"></picture></div><figcaption>${escapeHtml(example.caption)}</figcaption></figure></li>`;
   }).join('');
   return `<section class="car-gallery" aria-labelledby="car-gallery-heading"><h2 id="car-gallery-heading">Car Background Removal Examples</h2><p>Explore vehicle images processed with Clearcutt’s Standard model. These examples show different vehicle shapes, angles and selected backgrounds. Inspect glass, mirrors, wheel gaps and fine edges in your own results before downloading.</p><ul class="car-gallery-grid">${items}</ul></section>`;
 }

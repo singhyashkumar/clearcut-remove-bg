@@ -8,7 +8,7 @@ import { createHash } from 'node:crypto';
 const source = readFileSync(new URL('../src/landing.ts', import.meta.url), 'utf8')
   .replace("import useCases from './use-cases.json' with { type: 'json' };", `const useCases = ${readFileSync(new URL('../src/use-cases.json', import.meta.url), 'utf8')};`)
   .replaceAll('import.meta.env.BASE_URL', "'/test-base/'");
-const { initLanding, initHeroAnimation, initMobileMenu, initFinishPreview } = await import(`data:text/javascript;base64,${Buffer.from(stripTypeScriptTypes(source)).toString('base64')}`);
+const { initLanding, initHeroAnimation, initHeroDemo, initMobileMenu, initFinishPreview } = await import(`data:text/javascript;base64,${Buffer.from(stripTypeScriptTypes(source)).toString('base64')}`);
 
 class Element extends EventTarget {
   constructor(id, dataset = {}) {
@@ -107,7 +107,10 @@ test('original artwork is not reused across sections and borrowed media is absen
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   assert.equal(html.includes('examples/'), false);
   assert.equal(html.includes('<video id="hero-animation"'), false);
-  assert.match(html, /<img id="hero-animation" src="%BASE_URL%artwork\/hero-demo\.gif"/);
+  assert.match(html, /<link rel="preload" as="image" href="%BASE_URL%artwork\/hero-demo\.jpg" fetchpriority="high">/);
+  assert.match(html, /<img id="hero-animation" src="%BASE_URL%artwork\/hero-demo\.jpg"/);
+  assert.match(html, /<button class="hero-demo-play" id="hero-play"/);
+  assert.doesNotMatch(html, /preload[^>]+hero-demo\.gif/);
   const comparison = new Set(['products', 'people', 'animals', 'cars', 'graphics'].map(category => `%BASE_URL%artwork/gallery/${category}.webp`));
   const outsideComparison = html.replace(/<div id="quality-panel"[\s\S]*?<\/section>/, '');
   const outsideImages = [...outsideComparison.matchAll(/<img[^>]+src="([^"]+)"/g), ...outsideComparison.matchAll(/<video[^>]+poster="([^"]+)"/g)].map(match => match[1]);
@@ -153,7 +156,7 @@ test('an animation that fails to load falls back to its poster without an error 
   assert.equal(image.src, '/poster.jpg');
 });
 
-test('explicit GIF preference overrides reduced motion and is restored on later visits', () => {
+test('reduced-motion preference is respected and saved animation can resume when motion is allowed', () => {
   const motion = new EventTarget(); motion.matches = true;
   const preference = new EventTarget(); preference.checked = false;
   const values = new Map();
@@ -163,8 +166,11 @@ test('explicit GIF preference overrides reduced motion and is restored on later 
   assert.equal(image.src, '/hero.jpg');
   preference.checked = true;
   preference.dispatchEvent(new Event('change'));
-  assert.equal(image.src, '/hero.gif');
+  assert.equal(image.src, '/hero.jpg');
   assert.equal(storage.getItem('clearcut-hero-motion'), 'on');
+  motion.matches = false;
+  motion.dispatchEvent(new Event('change'));
+  assert.equal(image.src, '/hero.gif');
   const restored = { dataset: image.dataset };
   initHeroAnimation(restored, motion, new EventTarget(), storage);
   assert.equal(restored.src, '/hero.gif');
@@ -172,6 +178,35 @@ test('explicit GIF preference overrides reduced motion and is restored on later 
   preference.dispatchEvent(new Event('change'));
   assert.equal(image.src, '/hero.jpg');
   assert.equal(storage.getItem('clearcut-hero-motion'), 'off');
+});
+
+test('looping gallery previews remain off on mobile even when a desktop preference is saved', () => {
+  const motion = new EventTarget(); motion.matches = false;
+  const mobile = new EventTarget(); mobile.matches = true;
+  const preference = new EventTarget(); preference.checked = false;
+  const values = new Map([['clearcut-hero-motion', 'on']]);
+  const storage = { getItem: key => values.get(key) ?? null, setItem: (key, value) => values.set(key, value) };
+  const image = { dataset: { animationSrc: '/hero.gif', posterSrc: '/hero.jpg' } };
+  initHeroAnimation(image, motion, preference, storage, mobile);
+  assert.equal(image.src, '/hero.jpg');
+  assert.equal(preference.checked, false);
+  assert.equal(preference.disabled, true);
+  mobile.matches = false;
+  mobile.dispatchEvent(new Event('change'));
+  assert.equal(image.src, '/hero.gif');
+  assert.equal(preference.checked, true);
+  assert.equal(preference.disabled, false);
+});
+
+test('hero GIF is requested only after the visitor presses Play demo', () => {
+  const image = { src: '/artwork/hero-demo.jpg', alt: 'Poster' };
+  const button = new EventTarget(); button.hidden = false;
+  initHeroDemo(image, button, '/test-base/');
+  assert.equal(image.src, '/artwork/hero-demo.jpg');
+  button.dispatchEvent(new Event('click'));
+  assert.equal(image.src, '/test-base/artwork/hero-demo.gif');
+  assert.match(image.alt, /Animated Clearcutt/);
+  assert.equal(button.hidden, true);
 });
 
 
@@ -205,15 +240,17 @@ test('gallery warms only likely or selected categories and stale loads cannot re
  assert.equal(images.length,4,'decoded previews are reused');
 });
 
-test('primary GIF loops forever and has no pause control or gallery preference binding', () => {
+test('the homepage hero loads a small static poster and offers the large animation on demand', () => {
  const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
  const hero=html.match(/<img id="hero-animation"[^>]+>/)[0];
- assert.equal(hero.includes('data-animation-src'),false);
- assert.equal(html.includes('id="hero-play"'),false);
+ assert.match(hero,/src="%BASE_URL%artwork\/hero-demo\.jpg"/);
  assert.ok(hero.includes('loading="eager"'));assert.ok(hero.includes('fetchpriority="high"'));
+ assert.match(html,/id="hero-play"[^>]*>[^<]*<span[^>]*>▶<\/span> Play demo/);
+ const poster=readFileSync(new URL('../public/artwork/hero-demo.jpg',import.meta.url));
  const gif=readFileSync(new URL('../public/artwork/hero-demo.gif',import.meta.url));
- assert.ok(gif.includes(Buffer.from([78,69,84,83,67,65,80,69,50,46,48,3,1,0,0])),'GIF must contain NETSCAPE infinite-loop extension');
- assert.ok(gif.length<800000,'hero GIF should stay below 800 KB');
+ assert.ok(poster.length<20000,'initial hero poster should stay below 20 KB');
+ assert.ok(gif.includes(Buffer.from([78,69,84,83,67,65,80,69,50,46,48,3,1,0,0])),'opt-in GIF must retain its infinite-loop extension');
+ assert.ok(gif.length<800000,'opt-in hero GIF should stay below 800 KB');
  for(const name of ['loop-fern.gif','loop-pet.gif'])assert.ok(readFileSync(new URL(`../public/artwork/${name}`,import.meta.url)).length<1000000,`${name} should stay below 1 MB`);
 });
 
