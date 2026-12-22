@@ -105,8 +105,8 @@ console.log(`Verified ${urls.length} crawlable pages, ${assetPaths.length} built
 // sitemap and deliberately excluded from AdSense placements.
 const adminHtml = readFileSync(resolve(root, 'admin/index.html'), 'utf8');
 assert.match(adminHtml, /name="robots" content="noindex,nofollow"/);
-assert.doesNotMatch(adminHtml, /pagead\\.googlesyndication|data-ad-slot=/i);
-const adminScript = adminHtml.match(/src="(\\/assets\\/[^"]+\\.js)"/);
+assert.doesNotMatch(adminHtml, /pagead\.googlesyndication|data-ad-slot=/i);
+const adminScript = adminHtml.match(/src="(\/assets\/[^"]+\.js)"/);
 assert.ok(adminScript, 'admin page must reference its built JavaScript bundle');
 assert.ok(existsSync(resolve(root, adminScript[1].slice(1))), 'admin JavaScript bundle must exist');
 assert.match(adminHtml, /name="referrer" content="no-referrer"/);
