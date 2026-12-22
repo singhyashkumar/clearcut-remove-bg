@@ -21,6 +21,7 @@ export interface SecurityDatabase {
 export interface VerifiedUser {
   uid: string;
   email: string | null;
+  displayName: string | null;
   authTime: number;
 }
 
@@ -69,12 +70,16 @@ export function logSecurityRequest(fields: SecurityLogFields): void {
   }));
 }
 
-// Record a verified session. uid and auth_time are signed Firebase claims — never
-// client-supplied values. INSERT OR IGNORE plus the (uid, auth_time) primary key
-// keeps repeated page loads and token refreshes from creating duplicates.
+// Record a verified session. Identity fields are signed Firebase claims — never
+// client-supplied values. The upsert keeps first_seen_at stable, deduplicates
+// repeated page loads/token refreshes, and fills or refreshes signed identity data.
 export async function recordVerifiedSession(db: SecurityDatabase, user: VerifiedUser): Promise<void> {
-  await db.prepare('INSERT OR IGNORE INTO login_sessions (uid, auth_time, first_seen_at) VALUES (?, ?, unixepoch())')
-    .bind(user.uid, user.authTime).run();
+  await db.prepare(`INSERT INTO login_sessions (uid, auth_time, email, display_name, first_seen_at)
+    VALUES (?, ?, ?, ?, unixepoch())
+    ON CONFLICT(uid, auth_time) DO UPDATE SET
+      email = COALESCE(excluded.email, login_sessions.email),
+      display_name = COALESCE(excluded.display_name, login_sessions.display_name)`)
+    .bind(user.uid, user.authTime, user.email, user.displayName).run();
 }
 
 // The signed-in user's own sessions, newest first, capped and windowed.
@@ -89,7 +94,7 @@ export async function sessionReport(db: SecurityDatabase, uid: string): Promise<
 
 // Allowlisted administrator report across accounts, capped and windowed.
 export async function adminSessionReport(db: SecurityDatabase): Promise<Record<string, unknown>[]> {
-  const result = await db.prepare(`SELECT uid, auth_time, first_seen_at FROM login_sessions
+  const result = await db.prepare(`SELECT uid, email, display_name, auth_time, first_seen_at FROM login_sessions
     WHERE first_seen_at >= unixepoch() - ?
     ORDER BY first_seen_at DESC, uid LIMIT ?`)
     .bind(SESSION_RETENTION_SECONDS, ADMIN_REPORT_LIMIT).all();

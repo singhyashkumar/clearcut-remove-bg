@@ -71,7 +71,7 @@ Before deploying backend changes, run `npm test`, inspect pending D1 migrations 
 
 ## Account security and login activity (Workstream 3)
 
-The signed-in account menu offers an **Account security** panel. It records verified Google sessions with `POST /api/session` and shows the user's own login history and (only when the backend authorizes it) the administrator report from the security API. The frontend never stores Firebase UID allowlists: `SECURITY_ADMIN_UIDS` stays a server-side secret, administrator data renders only on HTTP 200, and UIDs are displayed masked.
+The signed-in account menu offers an **Account security** panel. The dedicated `/admin/` page reuses the same Google sign-in and shows recent login sessions only after the Worker authorizes the account. When `SECURITY_ADMIN_EMAILS` is set, it is the sole authoritative admin allowlist and overrides any legacy `SECURITY_ADMIN_UIDS` entries; UID access remains a fallback only when the email secret is absent. Both stay server-side and separate from review-moderation access. The frontend contains no administrator allowlist or secret.
 
 The security API base URL is a separate variable and never reuses the payment configuration:
 

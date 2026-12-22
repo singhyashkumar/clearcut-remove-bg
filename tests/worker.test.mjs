@@ -385,7 +385,7 @@ test('only configured administrators can moderate reviews and every decision is 
 
 function sessionDb() {
   const sqlite = new DatabaseSync(':memory:');
-  for (const name of ['0001_payments.sql', '0002_accounts.sql', '0004_login_sessions.sql']) {
+  for (const name of ['0001_payments.sql', '0002_accounts.sql', '0004_login_sessions.sql', '0005_login_identity.sql']) {
     sqlite.exec(readFileSync(new URL(`../worker/migrations/${name}`, import.meta.url), 'utf8'));
   }
   return {
@@ -421,14 +421,15 @@ test('POST /api/session records signed sessions once and never trusts client-sup
     const post = (claims, body) => worker.fetch(new Request('https://api.example/api/session', {
       method: 'POST', headers: authHeaders(claims), body: body === undefined ? undefined : JSON.stringify(body)
     }), env(keyFetch, db));
-    const first = await post({});
+    const identity = { email: 'member@example.com', email_verified: true, name: 'Member Example' };
+    const first = await post(identity, { email: 'forged@example.com', display_name: 'Forged' });
     assert.equal(first.status, 200);
     assert.equal((await first.json()).recorded, true);
-    await post({});
-    await post({}, { uid: 'attacker-uid', auth_time: 1 });
-    let rows = db.sqlite.prepare('SELECT uid, auth_time, first_seen_at FROM login_sessions').all();
-    assert.equal(rows.length, 1, 'repeated loads, refreshes and client UID overrides must not duplicate');
-    assert.deepEqual({ ...rows[0] }, { uid: 'clearcut-user', auth_time: now, first_seen_at: rows[0].first_seen_at });
+    await post(identity, {});
+    await post(identity, { uid: 'attacker-uid', auth_time: 1 });
+    let rows = db.sqlite.prepare('SELECT uid, auth_time, first_seen_at, email, display_name FROM login_sessions').all();
+    assert.equal(rows.length, 1, 'repeated loads, refreshes and client identity overrides must not duplicate');
+    assert.deepEqual({ ...rows[0] }, { uid: 'clearcut-user', auth_time: now, first_seen_at: rows[0].first_seen_at, email: 'member@example.com', display_name: 'Member Example' });
     assert.ok(rows[0].first_seen_at > 0);
     await post({ sub: 'other-user' });
     rows = db.sqlite.prepare('SELECT uid FROM login_sessions').all();
@@ -458,9 +459,9 @@ test('Firebase auth_time claim is validated and the signed value is what gets re
 test('the private security report returns only the authenticated user\'s own sessions', async () => {
   const db = sessionDb();
   try {
-    db.sqlite.prepare('INSERT INTO login_sessions VALUES (?,?,?)').run('clearcut-user', now - 500, now - 400);
-    db.sqlite.prepare('INSERT INTO login_sessions VALUES (?,?,?)').run('clearcut-user', now - 300, now - 200);
-    db.sqlite.prepare('INSERT INTO login_sessions VALUES (?,?,?)').run('other-user', now - 100, now - 50);
+    db.sqlite.prepare('INSERT INTO login_sessions (uid, auth_time, first_seen_at) VALUES (?,?,?)').run('clearcut-user', now - 500, now - 400);
+    db.sqlite.prepare('INSERT INTO login_sessions (uid, auth_time, first_seen_at) VALUES (?,?,?)').run('clearcut-user', now - 300, now - 200);
+    db.sqlite.prepare('INSERT INTO login_sessions (uid, auth_time, first_seen_at) VALUES (?,?,?)').run('other-user', now - 100, now - 50);
     const report = await worker.fetch(new Request('https://api.example/api/security-report?uid=other-user', {
       headers: authHeaders()
     }), env(keyFetch, db));
@@ -488,10 +489,10 @@ test('the user security report is capped at 100 records over a 30-day window', a
   const db = sessionDb();
   try {
     for (let index = 0; index < 105; index++) {
-      db.sqlite.prepare('INSERT INTO login_sessions VALUES (?,?,?)').run('clearcut-user', now - index, now - index);
+      db.sqlite.prepare('INSERT INTO login_sessions (uid, auth_time, first_seen_at) VALUES (?,?,?)').run('clearcut-user', now - index, now - index);
     }
-    db.sqlite.prepare('INSERT INTO login_sessions VALUES (?,?,?)').run('clearcut-user', now - 2600000, now - 2592001);
-    db.sqlite.prepare('INSERT INTO login_sessions VALUES (?,?,?)').run('clearcut-user', now - 3000000, now - 2999999);
+    db.sqlite.prepare('INSERT INTO login_sessions (uid, auth_time, first_seen_at) VALUES (?,?,?)').run('clearcut-user', now - 2600000, now - 2592001);
+    db.sqlite.prepare('INSERT INTO login_sessions (uid, auth_time, first_seen_at) VALUES (?,?,?)').run('clearcut-user', now - 3000000, now - 2999999);
     const report = await worker.fetch(new Request('https://api.example/api/security-report', { headers: authHeaders() }), env(keyFetch, db));
     const data = await report.json();
     assert.equal(data.sessions.length, 100, 'reports must stop at 100 records');
@@ -513,6 +514,11 @@ test('administrator reports deny by default, keep REVIEW allowlists separate and
     assert.equal((await report({ email: 'owner@example.com', email_verified: true, auth_time: now - 601 }, { SECURITY_ADMIN_UIDS: 'clearcut-user' })).status, 403, 'sign-in older than 10 minutes must deny');
     assert.equal((await report({ email: 'owner@example.com', email_verified: true }, { SECURITY_ADMIN_UIDS: 'someone-else' })).status, 403, 'non-allowlisted UID must deny');
     assert.equal((await report({ email: 'owner@example.com', email_verified: true }, { SECURITY_ADMIN_UIDS: 'clearcut-user, someone-else ' })).status, 200);
+    assert.equal((await report({ email: 'owner@example.com', email_verified: true }, { SECURITY_ADMIN_EMAILS: ' OWNER@example.com ' })).status, 200, 'exact email allowlist is case-insensitive');
+    assert.equal((await report({ email: 'someone-else@example.com', email_verified: true }, { SECURITY_ADMIN_UIDS: 'clearcut-user', SECURITY_ADMIN_EMAILS: 'owner@example.com' })).status, 403, 'the exact email allowlist must override any legacy UID allowlist');
+    assert.equal((await report({ email: 'owner@example.com', email_verified: false }, { SECURITY_ADMIN_EMAILS: 'owner@example.com' })).status, 403, 'unverified email must never grant administrator access');
+    assert.equal((await report({ email: 'owner@example.com.evil', email_verified: true }, { SECURITY_ADMIN_EMAILS: 'owner@example.com' })).status, 403, 'email matching must be exact, not a substring');
+    assert.equal((await report({ email: 'owner@example.com', email_verified: true, auth_time: now - 601 }, { SECURITY_ADMIN_EMAILS: 'owner@example.com' })).status, 403, 'email admins must also sign in within 10 minutes');
     const unauth = await worker.fetch(new Request('https://api.example/api/admin/security-report', { headers: { origin: 'https://clearcutt.in' } }), env(keyFetch, db));
     assert.equal(unauth.status, 401);
   } finally { db.sqlite.close(); }
@@ -521,10 +527,11 @@ test('administrator reports deny by default, keep REVIEW allowlists separate and
 test('the administrator report is capped at 200 records over the 30-day window and identifies accounts', async () => {
   const db = sessionDb();
   try {
+    const insert = db.sqlite.prepare('INSERT INTO login_sessions (uid, auth_time, first_seen_at, email, display_name) VALUES (?,?,?,?,?)');
     for (let index = 0; index < 201; index++) {
-      db.sqlite.prepare('INSERT INTO login_sessions VALUES (?,?,?)').run(index % 2 ? 'user-a' : 'user-b', now - index, now - index);
+      insert.run(index % 2 ? 'user-a' : 'user-b', now - index, now - index, index % 2 ? 'user-a@example.com' : 'user-b@example.com', index % 2 ? 'User A' : 'User B');
     }
-    db.sqlite.prepare('INSERT INTO login_sessions VALUES (?,?,?)').run('user-a', now - 3000000, now - 3000000);
+    db.sqlite.prepare('INSERT INTO login_sessions (uid, auth_time, first_seen_at) VALUES (?,?,?)').run('user-a', now - 3000000, now - 3000000);
     const adminEnv = { ...env(keyFetch, db), SECURITY_ADMIN_UIDS: 'clearcut-user' };
     const report = await worker.fetch(new Request('https://api.example/api/admin/security-report', { headers: authHeaders({ email: 'owner@example.com', email_verified: true }) }), adminEnv);
     assert.equal(report.status, 200);
@@ -532,6 +539,7 @@ test('the administrator report is capped at 200 records over the 30-day window a
     assert.equal(data.retention_days, 30);
     assert.equal(data.sessions.length, 200, 'administrator reports must stop at 200 records');
     assert.ok(data.sessions.every(session => typeof session.uid === 'string'), 'administrator reports include the account UID');
+    assert.ok(data.sessions.every(session => typeof session.email === 'string' && typeof session.display_name === 'string'), 'admin report includes verified Google email and signed profile name');
     assert.ok(data.sessions.every(session => session.first_seen_at >= now - 2592000), 'administrator reports must respect the 30-day window');
   } finally { db.sqlite.close(); }
 });
@@ -541,8 +549,8 @@ test('scheduled retention deletes sessions older than 30 days and failures emit 
   t.mock.method(console, 'error', message => errors.push(String(message)));
   const db = sessionDb();
   try {
-    db.sqlite.prepare('INSERT INTO login_sessions VALUES (?,?,?)').run('old-user', now - 3000000, now - 3000000);
-    db.sqlite.prepare('INSERT INTO login_sessions VALUES (?,?,?)').run('new-user', now, now);
+    db.sqlite.prepare('INSERT INTO login_sessions (uid, auth_time, first_seen_at) VALUES (?,?,?)').run('old-user', now - 3000000, now - 3000000);
+    db.sqlite.prepare('INSERT INTO login_sessions (uid, auth_time, first_seen_at) VALUES (?,?,?)').run('new-user', now, now);
     const waitUntil = [];
     await worker.scheduled({}, env(keyFetch, db), { waitUntil: promise => waitUntil.push(promise) });
     await Promise.all(waitUntil);
