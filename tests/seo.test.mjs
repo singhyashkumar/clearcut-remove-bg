@@ -284,7 +284,7 @@ test('the transparent landing page mounts the shared editor with upload, process
  assert.match(html,/href="\/assets\/transparent-editor\.css"/);
  assert.match(html,/<script type="module" src="\/assets\/transparent-editor\.js"><\/script>/);
  const rail=html.match(/<div class="t-sample-track"[\s\S]*?<\/div>/)[0];
- assert.equal((rail.match(/<img[^>]+\ssrc=/g)||[]).length,1,'only the first sample thumbnail should download at initial render');
+ assert.equal((rail.match(/<img[^>]*\bsrc=/g)||[]).length,1,'only the first sample thumbnail should download at initial render');
  assert.equal((rail.match(/data-sample-src=/g)||[]).length,4,'off-screen horizontal samples should keep deferred image URLs');
  const editorSource=readFileSync(new URL('../src/transparent-editor.ts',import.meta.url),'utf8');
  assert.match(editorSource,/new IntersectionObserver/,'sample images should load as they approach the horizontal viewport');
@@ -370,10 +370,10 @@ test('the car guide renders the five supplied example images with responsive sou
   assert.match(item,/sizes="\(max-width: 767px\) calc\(100vw - 70px\), 736px"/,`image ${index+1} must declare full-column responsive sizes`);
   assert.match(item,new RegExp(`alt="[^"]{20,}" width="${width}" height="${height}"`),`image ${index+1} must declare intrinsic dimensions and descriptive alt text`);
   assert.match(item,/<figcaption>[^<]+<\/figcaption>/,`image ${index+1} needs a caption`);
-  if(index===0)assert.match(item,/fetchpriority="high"/,'the first gallery image may carry fetch priority');
-  else assert.match(item,/ loading="lazy"/,`image ${index+1} must lazy-load below the fold`);
+  assert.match(item,/ loading="lazy"/,`image ${index+1} must lazy-load below the fold`);
+  assert.match(item,/fetchpriority="low"/,`image ${index+1} must not compete with the editor for bandwidth`);
  }
- assert.equal((gallery.match(/fetchpriority="high"/g)||[]).length,1,'exactly one gallery image may carry fetch priority');
+ assert.equal((gallery.match(/fetchpriority="high"/g)||[]).length,0,'no below-editor gallery image may carry high fetch priority');
  assert.ok(html.indexOf('<h2>Prepare the vehicle image</h2>')>galleryStart,'the gallery must appear before the detailed guide sections');
  assert.doesNotMatch(html,/guide-comparison--cars|AI-generated illustration/,'the generic illustrated comparison must be gone');
  // The gallery presents opaque JPEGs only, without accuracy claims.
