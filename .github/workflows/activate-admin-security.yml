@@ -1,0 +1,228 @@
+name: Activate Clearcutt admin security
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_production:
+        description: "Type clearcut-payments to authorize the production D1 migration and Worker deployment."
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  actions: write
+
+concurrency:
+  group: clearcutt-production-admin-security
+  cancel-in-progress: false
+
+jobs:
+  activate:
+    name: Verify, migrate, and deploy production security service
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      CLOUDFLARE_API_TOKEN: \${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: \${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      SECURITY_API_BASE_URL: \${{ vars.VITE_SECURITY_API_BASE_URL }}
+    steps:
+      - name: Require the main branch and explicit production confirmation
+        env:
+          CONFIRM_PRODUCTION: \${{ inputs.confirm_production }}
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF" = "refs/heads/main" || {
+            echo "::error::Run this workflow from the main branch only."
+            exit 1
+          }
+          test "$CONFIRM_PRODUCTION" = "clearcut-payments" || {
+            echo "::error::Type clearcut-payments in the confirmation field. No production changes were made."
+            exit 1
+          }
+          test -n "$CLOUDFLARE_API_TOKEN" || {
+            echo "::error::Missing GitHub Actions secret CLOUDFLARE_API_TOKEN."
+            exit 1
+          }
+          test -n "$CLOUDFLARE_ACCOUNT_ID" || {
+            echo "::error::Missing GitHub Actions secret CLOUDFLARE_ACCOUNT_ID."
+            exit 1
+          }
+          test -n "$SECURITY_API_BASE_URL" || {
+            echo "::error::Missing GitHub Actions variable VITE_SECURITY_API_BASE_URL."
+            exit 1
+          }
+
+      - name: Check out production source
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: main
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: "24"
+          cache: npm
+
+      - name: Install the repository-pinned Wrangler version
+        run: npm ci --ignore-scripts
+
+      - name: Validate the production target and API URL
+        run: |
+          node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';
+          import { readFileSync } from 'node:fs';
+
+          const config = JSON.parse(readFileSync('wrangler.jsonc', 'utf8'));
+          assert.equal(config.name, 'clearcut-payments', 'Unexpected production Worker name.');
+          const db = config.d1_databases?.find((item) => item.binding === 'DB');
+          assert.ok(db, 'Production D1 binding DB is missing.');
+          assert.equal(db.database_name, 'clearcut-payments', 'Unexpected production D1 database name.');
+          assert.equal(db.database_id, '4e0a230f-2698-4f5f-b721-e0473c40021f', 'Production D1 database ID does not match the reviewed target.');
+          assert.equal(db.migrations_dir, 'worker/migrations', 'Unexpected D1 migrations directory.');
+
+          const migration = readFileSync('worker/migrations/0005_login_identity.sql', 'utf8');
+          assert.match(migration, /ALTER TABLE login_sessions ADD COLUMN email TEXT;/);
+          assert.match(migration, /ALTER TABLE login_sessions ADD COLUMN display_name TEXT;/);
+
+          const allowedOrigins = (config.vars?.ALLOWED_ORIGINS || '').split(',').map((value) => value.trim());
+          assert.ok(allowedOrigins.includes('https://clearcutt.in'), 'Production Worker does not allow https://clearcutt.in.');
+          assert.ok(allowedOrigins.includes('https://www.clearcutt.in'), 'Production Worker does not allow https://www.clearcutt.in.');
+
+          const api = new URL(process.env.SECURITY_API_BASE_URL);
+          assert.equal(api.protocol, 'https:', 'The security API URL must use HTTPS.');
+          assert.ok(api.hostname && !api.hostname.includes('staging'), 'The security API URL must point to production, not staging.');
+          assert.ok(api.pathname === '/' || api.pathname === '', 'Use the Worker base URL without a path.');
+          assert.equal(api.search, '', 'The security API base URL must not contain a query string.');
+          assert.equal(api.hash, '', 'The security API base URL must not contain a fragment.');
+
+          console.log('Production Worker, D1 ID, migration, allowed origins and HTTPS API URL validated.');
+          NODE
+
+      - name: Verify the Cloudflare admin allowlist secret exists
+        run: |
+          npx wrangler secret list --config wrangler.jsonc --format json > "$RUNNER_TEMP/worker-secrets.json"
+          node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';
+          import { readFileSync } from 'node:fs';
+
+          const raw = JSON.parse(readFileSync(process.env.RUNNER_TEMP + '/worker-secrets.json', 'utf8'));
+          const rows = Array.isArray(raw) ? raw : (raw.secrets || raw.result || []);
+          assert.ok(
+            rows.some((entry) => entry && entry.name === 'SECURITY_ADMIN_EMAILS'),
+            'The production Worker secret SECURITY_ADMIN_EMAILS is missing. Add it in Cloudflare Dashboard before running activation.'
+          );
+          console.log('Production SECURITY_ADMIN_EMAILS secret is present (value not read or displayed).');
+          NODE
+
+      - name: Verify the exact remote D1 database
+        run: |
+          npx wrangler d1 info clearcut-payments --json --config wrangler.jsonc > "$RUNNER_TEMP/d1-info.json"
+          node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';
+          import { readFileSync } from 'node:fs';
+
+          const info = JSON.parse(readFileSync(process.env.RUNNER_TEMP + '/d1-info.json', 'utf8'));
+          const raw = JSON.stringify(info);
+          assert.ok(raw.includes('4e0a230f-2698-4f5f-b721-e0473c40021f'), 'Cloudflare D1 info did not return the reviewed production database ID.');
+          const versions = [];
+          const walk = (value) => {
+            if (!value || typeof value !== 'object') return;
+            for (const [key, item] of Object.entries(value)) {
+              if (key.toLowerCase() === 'version' && typeof item === 'string') versions.push(item.toLowerCase());
+              walk(item);
+            }
+          };
+          walk(info);
+          assert.ok(versions.includes('production'), 'The production D1 database is not using the Time Travel-capable production storage backend.');
+          console.log('Cloudflare confirms the exact production D1 database and Time Travel-capable storage backend.');
+          NODE
+
+      - name: Verify existing login_sessions table before migration
+        run: |
+          npx wrangler d1 execute clearcut-payments --remote --command "SELECT uid, auth_time, first_seen_at FROM login_sessions LIMIT 0;" --json --config wrangler.jsonc
+
+      - name: Inspect unapplied production migrations
+        id: pending
+        run: |
+          npx wrangler d1 migrations list clearcut-payments --remote --config wrangler.jsonc > "$RUNNER_TEMP/pending-migrations.txt" 2>&1
+          cat "$RUNNER_TEMP/pending-migrations.txt"
+          node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';
+          import { readFileSync, appendFileSync } from 'node:fs';
+
+          const output = readFileSync(process.env.RUNNER_TEMP + '/pending-migrations.txt', 'utf8');
+          const files = [...new Set([...output.matchAll(/\b(\d{4}_[A-Za-z0-9_-]+\.sql)\b/g)].map((match) => match[1]))];
+          assert.ok(
+            files.length === 0 || (files.length === 1 && files[0] === '0005_login_identity.sql'),
+            \`Unexpected pending production migrations: \${files.join(', ') || 'unparsed output'}. Stop for manual review; no migration has been applied.\`
+          );
+          const apply = files.length === 1;
+          appendFileSync(process.env.GITHUB_OUTPUT, \`apply_0005=\${apply ? 'true' : 'false'}\\n\`);
+          console.log(apply ? 'Only 0005_login_identity.sql is pending.' : 'No migrations are pending.');
+          NODE
+
+      - name: Capture a production D1 Time Travel checkpoint
+        run: |
+          npx wrangler d1 time-travel info clearcut-payments --json --config wrangler.jsonc > "$RUNNER_TEMP/d1-checkpoint.json"
+          {
+            echo "### Production D1 recovery checkpoint captured before migration"
+            echo 'The following bookmark was captured immediately before any schema change:'
+            echo '\`\`\`json'
+            cat "$RUNNER_TEMP/d1-checkpoint.json"
+            echo
+            echo '\`\`\`'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Apply only migration 0005
+        if: steps.pending.outputs.apply_0005 == 'true'
+        run: npx wrangler d1 migrations apply clearcut-payments --remote --force --config wrangler.jsonc
+
+      - name: Verify login identity columns
+        run: |
+          npx wrangler d1 execute clearcut-payments --remote --command "SELECT email, display_name FROM login_sessions LIMIT 0;" --json --config wrangler.jsonc
+          echo "The production login_sessions table exposes both verified identity columns." >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Deploy the production Worker
+        run: npx wrangler deploy --config wrangler.jsonc
+
+      - name: Verify production CORS for clearcutt.in
+        run: |
+          set -euo pipefail
+          headers="$RUNNER_TEMP/security-api-headers.txt"
+          status="$(curl --silent --show-error --output /dev/null --dump-header "$headers" --write-out '%{http_code}' \\
+            --request OPTIONS "$SECURITY_API_BASE_URL/api/admin/security-report" \\
+            --header 'Origin: https://clearcutt.in' \\
+            --header 'Access-Control-Request-Method: GET' \\
+            --header 'Access-Control-Request-Headers: authorization')"
+          test "$status" = "204" || {
+            echo "::error::Security API CORS preflight returned HTTP $status; check the production Worker URL and ALLOWED_ORIGINS."
+            exit 1
+          }
+          grep -qi '^access-control-allow-origin: https://clearcutt.in' "$headers" || {
+            echo "::error::Security API did not allow https://clearcutt.in."
+            exit 1
+          }
+          echo "Production Worker CORS preflight passed for https://clearcutt.in." >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Rebuild and deploy the site with its security API connection
+        env:
+          GH_TOKEN: \${{ github.token }}
+        run: |
+          if gh workflow run pages.yml --ref main; then
+            echo "The existing Pages build-and-deploy workflow was dispatched." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "::warning::Could not dispatch pages.yml automatically. Run 'Build and deploy Clearcutt Remove BG' manually from GitHub Actions."
+            echo "The Worker is deployed. Manually run the existing Pages workflow to publish the configured VITE_SECURITY_API_BASE_URL." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Summarize activation
+        run: |
+          {
+            echo "### Admin security activation completed"
+            echo "- Production D1 migration checked and applied only if 0005 was pending."
+            echo "- Production Worker deployed."
+            echo "- Production CORS preflight verified."
+            echo "- Pages deployment triggered; confirm its live verification job succeeds."
+            echo "- Open https://clearcutt.in/admin/ and sign in again with the allowlisted Google account."
+          } >> "$GITHUB_STEP_SUMMARY"
