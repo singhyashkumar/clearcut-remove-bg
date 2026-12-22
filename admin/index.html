@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://apis.google.com https://www.gstatic.com/firebasejs/13.0.0/; style-src 'self'; img-src 'self' data:; connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://accounts.google.com https://www.googleapis.com; frame-src https://clearcut-remove-bg.firebaseapp.com https://accounts.google.com; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>Clearcutt Admin</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/src/admin.css">
+</head>
+<body>
+  <header class="admin-topbar">
+    <a href="/" class="admin-brand" aria-label="Clearcutt home">◩ clearcutt<span>.</span></a>
+    <a href="/" class="back-link">Back to website</a>
+  </header>
+  <main class="admin-shell">
+    <p class="eyebrow">PRIVATE ADMINISTRATION</p>
+    <h1>Admin panel</h1>
+    <p class="intro">Manage access to Clearcutt's protected account activity. The server—not this page—decides who is an administrator.</p>
+    <section class="auth-card" aria-labelledby="auth-heading">
+      <h2 id="auth-heading">Google account</h2>
+      <p id="admin-identity" class="identity">Checking your sign-in…</p>
+      <div class="actions">
+        <button id="admin-signin" type="button" disabled>Sign in with Google</button>
+        <button id="admin-signout" type="button" class="secondary" hidden>Sign out</button>
+        <button id="admin-refresh" type="button" class="secondary" hidden>Refresh activity</button>
+      </div>
+      <p id="admin-status" class="status" role="status" aria-live="polite">Checking administrator access…</p>
+    </section>
+    <section id="admin-dashboard" class="dashboard" hidden aria-labelledby="activity-heading">
+      <div class="section-heading">
+        <div><p class="eyebrow">ACCOUNT ACTIVITY</p><h2 id="activity-heading">Recent Google sign-ins</h2></div>
+        <span class="retention">30-day retention · latest 200 sessions</span>
+      </div>
+      <div class="stat-grid">
+        <article class="stat-card"><span>Sessions recorded</span><strong id="session-count">0</strong></article>
+        <article class="stat-card"><span>Accounts seen</span><strong id="account-count">0</strong></article>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Google name</th><th>Google email</th><th>Authenticated</th><th>First observed</th></tr></thead>
+          <tbody id="admin-sessions"></tbody>
+        </table>
+      </div>
+      <p id="admin-empty" class="empty" hidden>No recorded sessions were found in the last 30 days.</p>
+      <p class="disclaimer">A row represents a verified Firebase session first observed by Clearcutt. It is not a complete device inventory or a guarantee that every Google sign-in was captured. IP addresses, browser details and photos are not shown or stored in this login report.</p>
+    </section>
+    <footer><a href="/">Clearcutt</a><span>Protected by server-side Firebase token verification and an administrator allowlist.</span></footer>
+  </main>
+  <script type="module" src="/src/admin.ts"></script>
+</body>
+</html>

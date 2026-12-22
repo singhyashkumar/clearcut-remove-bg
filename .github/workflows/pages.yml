@@ -34,6 +34,7 @@ jobs:
           PUBLIC_SITE_URL: https://clearcutt.in/
           VITE_API_BASE_URL: ${{ vars.VITE_API_BASE_URL || vars.VITE_PAYMENT_API_BASE_URL }}
           VITE_PAYMENT_API_BASE_URL: ${{ vars.VITE_PAYMENT_API_BASE_URL }}
+          VITE_SECURITY_API_BASE_URL: ${{ vars.VITE_SECURITY_API_BASE_URL }}
           VITE_PAYMENT_MODE: ${{ vars.VITE_PAYMENT_MODE }}
       # Keep the JavaScript build's hashed assets reachable for cached homepages.
       - name: Check out the pre-TypeScript release

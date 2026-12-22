@@ -15,6 +15,7 @@ interface Env {
   ALLOWED_ORIGINS?: string;
   REVIEW_ADMIN_UIDS?: string;
   SECURITY_ADMIN_UIDS?: string;
+  SECURITY_ADMIN_EMAILS?: string;
   PAYMENT_MODE?: string;
   PLAN_AMOUNT_PAISE: string;
   RAZORPAY_KEY_ID: string;
@@ -28,12 +29,12 @@ interface Env {
   __testFetch?: typeof fetch;
 }
 type HeaderFields = Record<string, string>;
-type AuthenticatedUser = { uid: string; email: string | null; authTime: number };
+type AuthenticatedUser = { uid: string; email: string | null; displayName: string | null; authTime: number };
 type RateLimitBinding = { limit(input: { key: string; delta?: number }): Promise<{ success: boolean }> };
 type OrderRow = { uid: string; amount_paise: number; currency: string; status: string; payment_id: string | null };
 type FirebaseClaims = {
   iss?: string; aud?: string; sub?: string; exp: number; iat: number; auth_time: number;
-  email?: string; email_verified?: boolean;
+  email?: string; email_verified?: boolean; name?: string;
 };
 
 const FIREBASE_JWKS_URL = 'https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com';
@@ -82,8 +83,10 @@ export async function verifyFirebaseIdToken(token: unknown, projectId: unknown, 
     const valid = await crypto.subtle.verify('RSASSA-PKCS1-v1_5', key, b64urlBytes(parts[2]), new TextEncoder().encode(`${parts[0]}.${parts[1]}`));
     if (!valid) return null;
     const email = claims.email_verified === true && typeof claims.email === 'string' && claims.email.length <= 254
-      && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(claims.email) ? claims.email : null;
-    return { uid: claims.sub, email, authTime: claims.auth_time };
+      && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(claims.email) ? claims.email.toLowerCase() : null;
+    const displayName = email && typeof claims.name === 'string' && claims.name.trim().length > 0
+      && claims.name.length <= 120 && !/[\u0000-\u001f\u007f]/u.test(claims.name) ? claims.name.trim() : null;
+    return { uid: claims.sub, email, displayName, authTime: claims.auth_time };
   } catch { return null; }
 }
 
@@ -141,6 +144,18 @@ function isFreshAdmin(user: AuthenticatedUser, allowlist: Set<string>) {
 // are an independent allowlist, configured server-side, with no default value.
 function securityAdminUids(env: Env) {
   return new Set((env.SECURITY_ADMIN_UIDS || '').split(',').map(value => value.trim()).filter(Boolean));
+}
+
+function securityAdminEmails(env: Env) {
+  return new Set((env.SECURITY_ADMIN_EMAILS || '').split(',').map(value => value.trim().toLowerCase()).filter(Boolean));
+}
+
+function isFreshSecurityAdmin(user: AuthenticatedUser, env: Env) {
+  const authAge = Math.floor(Date.now() / 1000) - user.authTime;
+  const allowed = securityAdminUids(env).has(user.uid)
+    || Boolean(user.email && securityAdminEmails(env).has(user.email.toLowerCase()));
+  // user.email is populated only for a Firebase token with email_verified=true.
+  return allowed && Boolean(user.email) && authAge >= 0 && authAge <= ADMIN_AUTH_MAX_AGE_SECONDS;
 }
 
 function reviewInput(body: Record<string, unknown> | null) {
@@ -382,8 +397,7 @@ async function handleRequest(request: Request, env: Env, headers: HeaderFields |
         } catch { return json({ error: 'The security report is temporarily unavailable.' }, 503); }
       }
       if (url.pathname === '/api/admin/security-report') {
-        const admins = securityAdminUids(env);
-        if (!isFreshAdmin(user, admins)) {
+        if (!isFreshSecurityAdmin(user, env)) {
           return json({ error: 'Administrator access requires a verified email, an allowlisted account and a recent sign-in.' }, 403);
         }
         try {
