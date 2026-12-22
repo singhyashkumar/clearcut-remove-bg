@@ -14,6 +14,7 @@ test('admin route is deliberately unindexed and uses the dedicated security API 
 });
 test('admin interface requires the server-authenticated report and never trusts browser identity for authorization', () => {
   assert.match(source, /getGoogleAuthToken/);
+  assert.match(source, /\/api\/session/);
   assert.match(source, /\/api\/admin\/security-report/);
   assert.match(source, /response\.status === 403/);
   assert.match(source, /cache: 'no-store'/);

@@ -70,15 +70,15 @@ export function logSecurityRequest(fields: SecurityLogFields): void {
   }));
 }
 
-// Record a verified session. uid and auth_time are signed Firebase claims — never
-// client-supplied values. INSERT OR IGNORE plus the (uid, auth_time) primary key
-// keeps repeated page loads and token refreshes from creating duplicates.
+// Record a verified session. Identity fields are signed Firebase claims — never
+// client-supplied values. The upsert keeps first_seen_at stable, deduplicates
+// repeated page loads/token refreshes, and fills or refreshes signed identity data.
 export async function recordVerifiedSession(db: SecurityDatabase, user: VerifiedUser): Promise<void> {
   await db.prepare(`INSERT INTO login_sessions (uid, auth_time, email, display_name, first_seen_at)
     VALUES (?, ?, ?, ?, unixepoch())
     ON CONFLICT(uid, auth_time) DO UPDATE SET
-      email = COALESCE(login_sessions.email, excluded.email),
-      display_name = COALESCE(login_sessions.display_name, excluded.display_name)`)
+      email = COALESCE(excluded.email, login_sessions.email),
+      display_name = COALESCE(excluded.display_name, login_sessions.display_name)`)
     .bind(user.uid, user.authTime, user.email, user.displayName).run();
 }
 

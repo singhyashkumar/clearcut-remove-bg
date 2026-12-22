@@ -503,7 +503,7 @@ export const sitemapLastmod: Record<string, string> = {
  'remove-background-products': contentUpdateInstant,
  'remove-background-portraits': contentUpdateInstant,
  'about': docsUpdateInstant,
- 'privacy': contentUpdateInstant,
+ 'privacy': '2026-12-22',
  'passport-exam-form-white-background': '2026-12-04',
  'amazon-flipkart-meesho-product-white-background': contentUpdateInstant,
  'remove-background-from-signature-png': contentUpdateInstant,

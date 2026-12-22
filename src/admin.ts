@@ -80,6 +80,16 @@ async function loadAdminReport(expectedRevision: number): Promise<void> {
   try {
     const token = await getGoogleAuthToken();
     if (expectedRevision !== revision || controller.signal.aborted) return;
+    // Record the administrator's own session as well; the backend ignores
+    // client-supplied identity and stores only claims from the verified token.
+    await fetch(`${apiBase}/api/session`, {
+      method: 'POST',
+      headers: { authorization: `Bearer ${token}` },
+      cache: 'no-store',
+      credentials: 'omit',
+      signal: controller.signal
+    }).catch(() => null);
+    if (expectedRevision !== revision || controller.signal.aborted) return;
     const response = await fetch(`${apiBase}/api/admin/security-report`, {
       method: 'GET',
       headers: { authorization: `Bearer ${token}` },
