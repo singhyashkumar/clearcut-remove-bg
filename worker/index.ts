@@ -152,8 +152,12 @@ function securityAdminEmails(env: Env) {
 
 function isFreshSecurityAdmin(user: AuthenticatedUser, env: Env) {
   const authAge = Math.floor(Date.now() / 1000) - user.authTime;
-  const allowed = securityAdminUids(env).has(user.uid)
-    || Boolean(user.email && securityAdminEmails(env).has(user.email.toLowerCase()));
+  const emailAllowlistConfigured = typeof env.SECURITY_ADMIN_EMAILS === 'string';
+  // Once the email allowlist is configured it is authoritative: a legacy UID
+  // entry cannot silently preserve access for a second administrator.
+  const allowed = emailAllowlistConfigured
+    ? Boolean(user.email && securityAdminEmails(env).has(user.email.toLowerCase()))
+    : securityAdminUids(env).has(user.uid);
   // user.email is populated only for a Firebase token with email_verified=true.
   return allowed && Boolean(user.email) && authAge >= 0 && authAge <= ADMIN_AUTH_MAX_AGE_SECONDS;
 }

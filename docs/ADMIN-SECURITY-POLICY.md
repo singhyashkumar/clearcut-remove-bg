@@ -4,7 +4,7 @@ Status: initial administrator dashboard. The dashboard is served at `/admin/` an
 
 ## Who can enter
 
-- The production Worker accepts an exact verified-email allowlist in the server-side secret `SECURITY_ADMIN_EMAILS`. The existing `SECURITY_ADMIN_UIDS` secret remains supported as an alternative or additional control.
+- The production Worker accepts an exact verified-email allowlist in the server-side secret `SECURITY_ADMIN_EMAILS`. Once set, this email allowlist takes precedence and disables any legacy `SECURITY_ADMIN_UIDS` entries; the UID allowlist is used only when the email secret is absent.
 - The initial allowlist must contain only the owner-approved Google account. Do not put an email or Firebase UID in source code, HTML, JavaScript, a Vite variable, GitHub Pages artifact, or a public Worker variable.
 - Every privileged request must carry a valid Firebase ID token for the `clearcut-remove-bg` project. The Worker verifies the RS256 signature, issuer, audience, expiry, and authentication time itself.
 - The token must contain `email_verified: true`; the exact allowlisted email is compared case-insensitively. A substring, display name, client-supplied email, browser flag, or knowledge of `/admin/` never grants access.
@@ -16,7 +16,7 @@ Status: initial administrator dashboard. The dashboard is served at `/admin/` an
 The existing login-session ledger records one row per Firebase `(uid, auth_time)` pair. The new migration adds the verified email and signed Google profile name when the Firebase ID token supplies them. The backend never trusts a request-body identity for these fields.
 
 - Displayed fields: Google profile name (when provided), verified Google email, authenticated time, and first time the service observed that session.
-- Window: 30 days; the administrator endpoint returns at most the latest 200 session rows. Daily cleanup deletes expired rows.
+- Window: reports include the last 30 days and at most the latest 200 session rows. Daily cleanup removes expired rows; because cleanup runs once a day, expired rows may remain physically stored for up to about 24 additional hours but are not returned.
 - Older rows created before the identity migration may show “Name unavailable” or “Not recorded for this session”; they are not fabricated or backfilled from browser claims.
 - No IP address, browser user-agent, device fingerprint, location, image, mask, token, or request body is stored in the login-session table or included in request logs.
 - A row means a verified Firebase session was first observed by Clearcutt. It is not a device inventory and cannot guarantee that every Google authentication event was recorded.

@@ -515,6 +515,7 @@ test('administrator reports deny by default, keep REVIEW allowlists separate and
     assert.equal((await report({ email: 'owner@example.com', email_verified: true }, { SECURITY_ADMIN_UIDS: 'someone-else' })).status, 403, 'non-allowlisted UID must deny');
     assert.equal((await report({ email: 'owner@example.com', email_verified: true }, { SECURITY_ADMIN_UIDS: 'clearcut-user, someone-else ' })).status, 200);
     assert.equal((await report({ email: 'owner@example.com', email_verified: true }, { SECURITY_ADMIN_EMAILS: ' OWNER@example.com ' })).status, 200, 'exact email allowlist is case-insensitive');
+    assert.equal((await report({ email: 'someone-else@example.com', email_verified: true }, { SECURITY_ADMIN_UIDS: 'clearcut-user', SECURITY_ADMIN_EMAILS: 'owner@example.com' })).status, 403, 'the exact email allowlist must override any legacy UID allowlist');
     assert.equal((await report({ email: 'owner@example.com', email_verified: false }, { SECURITY_ADMIN_EMAILS: 'owner@example.com' })).status, 403, 'unverified email must never grant administrator access');
     assert.equal((await report({ email: 'owner@example.com.evil', email_verified: true }, { SECURITY_ADMIN_EMAILS: 'owner@example.com' })).status, 403, 'email matching must be exact, not a substring');
     assert.equal((await report({ email: 'owner@example.com', email_verified: true, auth_time: now - 601 }, { SECURITY_ADMIN_EMAILS: 'owner@example.com' })).status, 403, 'email admins must also sign in within 10 minutes');
