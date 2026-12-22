@@ -649,12 +649,12 @@ test('sitemap publishes one accurate ISO 8601 lastmod for every canonical URL',(
  assert.equal(byPath.get('/photo-background-hindi'),'2026-11-25T04:22:00Z','the Hindi guide was content-corrected on 25 November 2026');
  assert.equal(byPath.get('/contact'),'2026-11-13');
  // Page metadata dates also reflect actual content updates.
- const expectedDates={'remove-background-products':'2026-11-20','remove-background-portraits':'2026-11-20','privacy':'2026-11-20','passport-exam-form-white-background':'2026-12-04','amazon-flipkart-meesho-product-white-background':'2026-11-20','remove-background-from-signature-png':'2026-11-20','remove-bg-shutting-down':'2026-11-20','about':'2026-11-22','transparent-background':'2026-12-02','photo-background-hindi':'2026-11-25','photo-ka-background-kaise-hataye':'2026-11-25','remove-background-cars':'2026-11-27','contact':'2026-11-13'};
+ const expectedDates={'remove-background-products':'2026-11-20','remove-background-portraits':'2026-11-20','privacy':'2026-12-22','passport-exam-form-white-background':'2026-12-04','amazon-flipkart-meesho-product-white-background':'2026-11-20','remove-background-from-signature-png':'2026-11-20','remove-bg-shutting-down':'2026-11-20','about':'2026-11-22','transparent-background':'2026-12-02','photo-background-hindi':'2026-11-25','photo-ka-background-kaise-hataye':'2026-11-25','remove-background-cars':'2026-11-27','contact':'2026-11-13'};
  for(const [slug,date] of Object.entries(expectedDates))assert.equal(pages.find(p=>p.slug===slug).lastModified,date,`${slug} page lastModified must reflect its actual content update`);
  // The Hindi guide keeps its original publication date.
  assert.equal(pages.find(p=>p.slug==='photo-background-hindi').datePublished,'2026-11-20');
  // No entry may carry a build-time or future timestamp.
- for(const [,loc,lastmod] of entries)assert.ok(lastmod.slice(0,10)<='2026-12-04',`lastmod ${lastmod} for ${loc} must not be a build or future timestamp`);
+ for(const [,loc,lastmod] of entries)assert.ok(lastmod.slice(0,10)<='2026-12-22',`lastmod ${lastmod} for ${loc} must not be a build or future timestamp`);
 });
 test('sitemap URLs stay canonical and complete',()=>{
  const locs=[...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(match=>match[1]);

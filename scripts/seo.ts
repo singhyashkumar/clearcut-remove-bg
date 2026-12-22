@@ -119,7 +119,7 @@ const pageDates: Record<string, string> = {
  'remove-background-products': contentUpdateDate,
  'remove-background-portraits': contentUpdateDate,
  about: docsUpdateDate,
- privacy: contentUpdateDate,
+ privacy: '2026-12-22',
  contact: '2026-11-13',
  'remove-background-cars': visualUpdateDate,
  'transparent-background': transparentContentUpdateDate,
