@@ -71,6 +71,8 @@ Before deploying backend changes, run `npm test`, inspect pending D1 migrations 
 
 ## Account security and login activity (Workstream 3)
 
+Production activation is performed through GitHub-hosted Actions (no local terminal required). Follow [the admin security activation guide](docs/ADMIN-SECURITY-ACTIVATION.md) to configure the Cloudflare/GitHub settings and run the guarded production workflow.
+
 The signed-in account menu offers an **Account security** panel. The dedicated `/admin/` page reuses the same Google sign-in and shows recent login sessions only after the Worker authorizes the account. When `SECURITY_ADMIN_EMAILS` is set, it is the sole authoritative admin allowlist and overrides any legacy `SECURITY_ADMIN_UIDS` entries; UID access remains a fallback only when the email secret is absent. Both stay server-side and separate from review-moderation access. The frontend contains no administrator allowlist or secret.
 
 The security API base URL is a separate variable and never reuses the payment configuration:
