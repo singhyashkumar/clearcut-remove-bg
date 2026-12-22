@@ -633,9 +633,10 @@ test('sitemap publishes one accurate ISO 8601 lastmod for every canonical URL',(
  for(const [path,lastmod] of byPath)assert.match(lastmod,/^(?:\d{4}-\d{2}-\d{2}|\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z)$/,`${path} lastmod must be ISO 8601 (date or UTC date-time), got ${lastmod}`);
  // URLs whose meaningful content changed in the 20 November 2026 accuracy update
  // (squash commit 507a76e, 2026-11-20T17:41:15Z) carry that actual UTC instant.
- for(const slug of ['remove-background-products','remove-background-portraits','privacy','amazon-flipkart-meesho-product-white-background','remove-background-from-signature-png','remove-bg-shutting-down']){
+ for(const slug of ['remove-background-products','remove-background-portraits','amazon-flipkart-meesho-product-white-background','remove-background-from-signature-png','remove-bg-shutting-down']){
   assert.equal(byPath.get(`/${slug}`),'2026-11-20T17:41:15Z',`${slug} lastmod must be the 20 November 2026 update instant`);
  }
+ assert.equal(byPath.get('/privacy'),'2026-12-22','privacy lastmod must reflect the 22 December 2026 login-activity disclosure update');
  assert.equal(byPath.get('/passport-exam-form-white-background'),'2026-12-04','passport page lastmod must reflect the 4 December 2026 redesign');
  assert.equal(byPath.get('/about'),'2026-11-22T08:40:02Z','about lastmod must be the documentation-alignment instant');
  // Pages with no meaningful change keep their already accurate date-only values

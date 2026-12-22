@@ -422,11 +422,11 @@ test('POST /api/session records signed sessions once and never trusts client-sup
       method: 'POST', headers: authHeaders(claims), body: body === undefined ? undefined : JSON.stringify(body)
     }), env(keyFetch, db));
     const identity = { email: 'member@example.com', email_verified: true, name: 'Member Example' };
-    const first = await post({ email: 'forged@example.com', display_name: 'Forged' }, identity);
+    const first = await post(identity, { email: 'forged@example.com', display_name: 'Forged' });
     assert.equal(first.status, 200);
     assert.equal((await first.json()).recorded, true);
-    await post({}, identity);
-    await post({ uid: 'attacker-uid', auth_time: 1 }, identity);
+    await post(identity, {});
+    await post(identity, { uid: 'attacker-uid', auth_time: 1 });
     let rows = db.sqlite.prepare('SELECT uid, auth_time, first_seen_at, email, display_name FROM login_sessions').all();
     assert.equal(rows.length, 1, 'repeated loads, refreshes and client identity overrides must not duplicate');
     assert.deepEqual({ ...rows[0] }, { uid: 'clearcut-user', auth_time: now, first_seen_at: rows[0].first_seen_at, email: 'member@example.com', display_name: 'Member Example' });
