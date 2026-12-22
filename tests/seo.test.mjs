@@ -284,7 +284,7 @@ test('the transparent landing page mounts the shared editor with upload, process
  assert.match(html,/href="\/assets\/transparent-editor\.css"/);
  assert.match(html,/<script type="module" src="\/assets\/transparent-editor\.js"><\/script>/);
  const rail=html.match(/<div class="t-sample-track"[\s\S]*?<\/div>/)[0];
- assert.equal((rail.match(/<img[^>]*\bsrc=/g)||[]).length,1,'only the first sample thumbnail should download at initial render');
+ assert.equal((rail.match(/<img[^>]*? src=/g)||[]).length,1,'only the first sample thumbnail should download at initial render');
  assert.equal((rail.match(/data-sample-src=/g)||[]).length,4,'off-screen horizontal samples should keep deferred image URLs');
  const editorSource=readFileSync(new URL('../src/transparent-editor.ts',import.meta.url),'utf8');
  assert.match(editorSource,/new IntersectionObserver/,'sample images should load as they approach the horizontal viewport');
