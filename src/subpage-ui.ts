@@ -34,6 +34,7 @@ export function initSubpageUi(doc: Document = document): void {
       if (!key || !Object.hasOwn(backdrops, key) || !after || !before) return;
       const image = '/artwork/gallery/' + key + '.webp';
       quality.dataset.ccCategory = key;
+      quality.setAttribute('aria-labelledby', button.id);
       after.src = image;
       before.src = image;
       after.alt = 'Original ' + key + ' Clearcutt illustration on a transparency preview';
