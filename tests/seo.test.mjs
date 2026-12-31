@@ -236,7 +236,7 @@ test('homepage-inspired modules are shared by guide pages but never touch the ho
  for(const page of eligible){
   const html=renderPage(page);
   assert.match(html,/class="cc-home-section cc-quality-section"/,page.slug+' must include the image comparison carousel');
-  assert.match(html,/class="[^"]*\\bcc-feature-section\\b/,page.slug+' must include the background preview');
+  assert.match(html,/class="[^"]*\bcc-feature-section\b/,page.slug+' must include the background preview');
   assert.match(html,/class="cc-use-grid"/,page.slug+' must include the use-case cards');
   assert.match(html,/class="cc-how-grid"/,page.slug+' must include the 3-step workflow');
   assert.match(html,/class="cc-inspiration-grid"/,page.slug+' must include the inspiration gallery');
