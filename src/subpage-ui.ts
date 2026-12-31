@@ -99,8 +99,9 @@ export function initSubpageUi(doc: Document = document): void {
 
   const floating = doc.querySelector<HTMLElement>('[data-cc-floating-cta]');
   const editor = doc.getElementById('workspace');
-  if (floating && editor && 'IntersectionObserver' in doc.defaultView!) {
-    const observer = new IntersectionObserver(entries => {
+  const view = doc.defaultView;
+  if (floating && editor && view && 'IntersectionObserver' in view) {
+    const observer = new view.IntersectionObserver(entries => {
       const visible = entries.some(entry => entry.isIntersecting && entry.intersectionRatio > 0.15);
       floating.classList.toggle('is-hidden', visible);
     }, { threshold: [0, 0.15, 0.5] });
