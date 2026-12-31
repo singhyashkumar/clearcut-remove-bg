@@ -96,7 +96,7 @@ export function renderSubpageHomeSections(initialCategory = 'products', includeV
     '<section class="cc-home-section cc-quality-section" id="cc-quality" aria-labelledby="cc-quality-heading">' +
       '<div class="cc-section-heading"><p class="cc-eyebrow">SEE THE POSSIBILITIES</p><h2 id="cc-quality-heading">Stunning quality, across different subjects</h2><p>Switch the example and move the slider to compare the same original artwork on a studio background and a transparency preview.</p></div>' +
       '<div class="cc-quality-tabs" role="tablist" aria-label="Photo categories">' + tabs + '</div>' +
-      '<div class="cc-quality-frame checker" id="cc-quality-frame" role="tabpanel" data-cc-quality data-cc-category="' + selected.key + '" style="--cc-split:50%;--cc-backdrop:#dce8d8">' +
+      '<div class="cc-quality-frame checker" id="cc-quality-frame" role="tabpanel" aria-labelledby="cc-quality-tab-' + selected.key + '" data-cc-quality data-cc-category="' + selected.key + '" style="--cc-split:50%;--cc-backdrop:#dce8d8">' +
         '<img class="cc-quality-after" data-cc-quality-after src="/artwork/gallery/' + selected.key + '.webp" width="1536" height="1024" loading="lazy" decoding="async" alt="' + escapeHtml(selected.alt) + '">' +
         '<div class="cc-quality-before" data-cc-quality-before><img src="/artwork/gallery/' + selected.key + '.webp" width="1536" height="1024" loading="lazy" decoding="async" alt="" aria-hidden="true"></div>' +
         '<span class="cc-quality-label cc-quality-label-before">Studio background</span><span class="cc-quality-label cc-quality-label-after">Transparency preview</span>' +
