@@ -329,16 +329,16 @@ const indiaPages = indiaDoc.pages.map((page): Page => {
 });
 const newsPages: Page[] = [{
  slug:'remove-bg-shutting-down',
- title:'remove.bg Has Moved to Canva: What Changed',
- metaTitle:'remove.bg Has Moved to Canva: What Changed',
- h1:'remove.bg has moved to Canva: what users need to know',
- description:'The remove.bg standalone website and API migration took effect on 1 December 2026. See where website users and API developers were directed, what happened to credits, and what Clearcutt can and cannot replace.',
+ title:'remove.bg Shutdown: December 2026 Update',
+ metaTitle:'remove.bg Shutdown: December 2026 Update',
+ h1:'Is remove.bg still available? What changed on 1 December 2026',
+ description:'The remove.bg website and API stopped on 1 December 2026. See the move to Canva and Leonardo.Ai, subscription and credit changes, and what Clearcutt can do.',
  lang:'en',explicitLang:true,lastModified:'2026-12-31',datePublished:releaseDate,isGuide:true,article:true,
  sections:[
   ['The move has already happened','The migration date has passed. Canva’s Help Center confirms that the standalone remove.bg website is no longer available from 1 December 2026 and that its background-removal functionality moved into Canva. The remove.bg API migration notice directs API users to Leonardo.Ai. Clearcutt is independent and is not affiliated with remove.bg, Canva or Leonardo.Ai.'],
   ['What happened to the remove.bg website','People who used the standalone remove.bg website are directed to Canva’s Background Remover. Canva explains that the feature is available within Canva’s editor; check Canva’s current plan and feature terms before moving a workflow. The old standalone remove.bg experience should not be described as still waiting to move.'],
-  ['What happened to remove.bg API access','The remove.bg API notice says API background removal moved to Leonardo.Ai from 1 December 2026. If you rely on API calls, integrations, automated processing or existing credits, follow the current provider migration instructions directly. Clearcutt does not offer a public API, batch processing or automated integrations.'],
-  ['Subscriptions, credits and account information','Canva’s migration notice says annual subscriptions continued until 1 December 2026 and unused time was automatically refunded to the original payment method. Monthly subscriptions ended on that date, and unused credits expired. remove.bg account data, credit-usage reports and invoices can no longer be downloaded directly; contact Canva support if you need copies of records.'],
+  ['What happened to remove.bg API access','The self-serve remove.bg API stopped accepting requests on 1 December 2026. The official migration notice says background removal is now available through the Leonardo.Ai API, also part of Canva. Developers should use the provider’s migration instructions to update keys, endpoints and integrations. Clearcutt does not offer a public API, batch processing or automated integrations.'],
+  ['Subscriptions, credits and account information','Canva’s migration notice says annual subscriptions continued until 1 December 2026 and unused time was automatically refunded to the original payment method. Monthly subscriptions ended on that date, and unused credits expired. remove.bg account data, credit-usage reports and invoices can no longer be downloaded directly; contact Canva support if you need copies. Images exported before closure can continue to be used under the same terms that applied when they were exported.'],
   ['Where Clearcutt fits—and where it does not','Clearcutt is a free browser-based editor for one photo at a time in current desktop Chrome or Edge. The selected photo, mask and edits stay in browser memory on your device. You can refine edges with Erase and Restore, choose a background, and export a PNG or JPG without a watermark. It is not a like-for-like replacement for remove.bg’s API, bulk processing, integrations or mobile workflows; HEIC and iOS are not supported.'],
   ['Official sources and review date','This update was checked on 31 December 2026 against the [Canva Help Center migration notice](https://www.canva.com/help/removebg-migrated-to-canva/), the [remove.bg API migration page](https://migration.remove.bg/api/) and the [Canva Background Remover page](https://www.canva.com/features/background-remover/). Provider policies can change; use the official pages for account-specific decisions.']
  ],
