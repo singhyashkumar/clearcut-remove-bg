@@ -286,8 +286,8 @@ test('legacy pages without optional fields render no optional markup and keep ti
   assert.equal(html.includes('primaryImageOfPage'),false,`${p.slug} must not emit primaryImageOfPage without images`);
   assert.equal(p.metaTitle,p.title,`${p.slug} metaTitle must default to title`);
   assert.equal(p.h1,p.title,`${p.slug} h1 must default to title`);
-  assert.ok(html.includes(`<title>${p.title} | Clearcutt</title>`),`${p.slug} title must use the title field`);
-  const expectedH1 = p.isGuide ? `<h1 id="cc-page-title">${p.h1}</h1>` : `<h1>${p.title}</h1>`;
+  assert.ok(html.includes(`<title>${(p.metaTitle||p.title).replaceAll('&','&amp;')} | Clearcutt</title>`),`${p.slug} title must use the configured title field`);
+  const expectedH1 = p.isGuide ? `<h1 id="cc-page-title">${p.h1.replaceAll('&','&amp;')}</h1>` : `<h1>${p.title.replaceAll('&','&amp;')}</h1>`;
   assert.ok(html.includes(expectedH1),`${p.slug} H1 must use the page heading`);
   assert.equal(html.match(/<html lang="([^"]*)"/)[1],'en',`${p.slug} must default to lang en`);
  }
@@ -763,7 +763,7 @@ test('the four india landing pages are built from the verified content spec with
   assert.equal(p.lang,source.lang);
   assert.equal(p.editorialDate,source.verifiedDate??spec.verifiedDate);
   const html=renderPage(p);
-  assert.ok(html.includes(`<title>${source.title.replaceAll('&','&amp;')} | Clearcutt</title>`),`${p.slug} rendered title`);
+  assert.ok(html.includes(`<title>${(source.metaTitle??source.title).replaceAll('&','&amp;')} | Clearcutt</title>`),`${p.slug} rendered title`);
    if(p.slug==='passport-exam-form-white-background')assert.ok(html.includes(`<h1 id="p-title">${source.h1.replaceAll('&','&amp;')}</h1>`),`${p.slug} H1`);
    else assert.ok(html.includes(`<h1 id="cc-page-title">${source.h1.replaceAll('&','&amp;')}</h1>`),`${p.slug} H1`);
   assert.ok(html.includes(`rel="canonical" href="https://clearcutt.in/${p.slug}/"`));
