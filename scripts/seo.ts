@@ -583,6 +583,19 @@ for(const slug of interactivePageSlugs){
  }
  writeFileSync(pagePath,pageHtml);
 }
+// Wire the dedicated homepage-style interactions onto subpages only. The car page
+// deliberately keeps its existing editor markup, stylesheet and script unchanged.
+const subpageUiJs=assets.filter(file=>/^subpage-ui-[A-Za-z0-9_-]+\.js$/.test(file));
+if(subpageUiJs.length!==1)throw new Error(`Expected exactly one subpage-ui JS bundle, got ${JSON.stringify(subpageUiJs)}`);
+const subpageUiSlugs=['transparent-background','passport-exam-form-white-background',...pages.filter(page=>page.isGuide&&!['transparent-background','passport-exam-form-white-background','remove-background-cars'].includes(page.slug)).map(page=>page.slug)];
+for(const slug of subpageUiSlugs){
+ const pagePath=resolve(outDir,slug,'index.html');
+ let pageHtml=readFileSync(pagePath,'utf8');
+ const placeholder='/assets/subpage-ui.js';
+ if(!pageHtml.includes(placeholder))throw new Error(`Subpage ${slug} is missing the ${placeholder} placeholder`);
+ pageHtml=pageHtml.replace(placeholder,`/assets/${subpageUiJs[0]}`);
+ writeFileSync(pagePath,pageHtml);
+}
 // Apply the AdSense loader after all custom HTML pages have been generated.
 // This covers the homepage, all SEO/guide pages and any additional HTML output.
 // The homepage and full editorial/guide pages receive one body ad unit.
