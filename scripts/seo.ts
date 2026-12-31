@@ -3,6 +3,7 @@ import type { EvidenceImage, EvidenceTable, GuideFaq, GuideSection, LegacyGuideS
 import { escapeHtml, renderInlineMarkdown, protectEmails } from './content/html-utils.ts';
 import { site, socialImage, faviconLinks } from './content/site-metadata.ts';
 import { editorMount, transparentCsp } from './content/transparent-renderer.ts';
+import { renderSubpageHeader, renderSubpageHero, renderSubpageEditor, renderSubpageHomeSections, renderSubpageFloatingCta, renderSubpageFooter, subpageCategory } from './content/subpage-experience.ts';
 
 type ContextualLink = { href: string; anchorText: string; placement: string };
 type IndiaSection = {
@@ -15,7 +16,7 @@ type IndiaSection = {
  contextualLinks?: ContextualLink[];
 };
 type IndiaSource = {
- slug: string; canonicalUrl: string; title: string; description: string; h1: string; lang: string; lead: string;
+ slug: string; canonicalUrl: string; title: string; metaTitle?: string; description: string; h1: string; lang: string; lead: string;
  sections: IndiaSection[];
  contextualLinks?: ContextualLink[];
  faqs?: { question: string; answer: string }[];
@@ -116,13 +117,15 @@ const galleryRedesignInstant = '2026-11-27T16:36:00Z';
 // A date-only lastmod is used because the content-change day is known.
 const transparentContentUpdateDate = '2026-12-02';
 const pageDates: Record<string, string> = {
- 'remove-background-products': contentUpdateDate,
- 'remove-background-portraits': contentUpdateDate,
+ 'how-to-remove-background': '2026-12-31',
+ 'remove-background-products': '2026-12-31',
+ 'remove-background-portraits': '2026-12-31',
+ 'remove-background-animals': '2026-12-31',
  about: docsUpdateDate,
  privacy: '2026-12-22',
  contact: '2026-11-13',
  'remove-background-cars': visualUpdateDate,
- 'transparent-background': transparentContentUpdateDate,
+ 'transparent-background': '2026-12-31',
 };
 const policySlugs = new Set(['about', 'privacy', 'contact']);
 const legacySources: readonly LegacyGuideSource[] = [
@@ -138,7 +141,7 @@ const legacySources: readonly LegacyGuideSource[] = [
  ['Which files can I use with Clearcutt?','JPG, PNG and WebP images up to 20 MB and 25 megapixels. HEIC photos from iPhones are not supported in the current release, and iOS browsers are not supported.'],
  ['Are my photos uploaded to a server?','No. The photo, the mask and your edits stay in browser memory on your device and are not uploaded to Clearcutt’s payment backend. Model files are downloaded from Hugging Face and its content delivery network.'],
  ['Can I process several photos at once?','Not currently. The editor works on one photo per run, and batch processing is not available today.']]],
- ['remove-background-products','Remove Product Photo Backgrounds for Free','Create product cutouts and white-background listing images with Clearcutt’s private browser editor.',[
+ ['remove-background-products','Free Product Photo Background Remover','Remove product photo backgrounds for free. Create transparent PNG or white-background JPG cutouts, refine edges and export without uploads or watermarks.',[
  ['Cut out a product in your browser','Photograph one product, upload the JPG, PNG or WebP to Clearcutt, and let the model run on your device. Check the cutout with Original and Result, clean the mask with Erase and Restore, then choose white or transparency and download a PNG at full output size without a watermark. Your product photos are never uploaded to a server.'],
  ['Prepare a clear product photo','Photograph one product in even lighting with space around its edges. A plain contrasting backdrop helps you inspect the cutout. Sharp focus matters more than the camera: a crisp outline gives the model cleaner edges to find, and it makes your brush corrections easier to judge.'],
  ['White background or transparent PNG','Choose white for a consistent catalog appearance, or transparency for packaging and design layouts. Check your marketplace’s own listing rules: Clearcutt does not certify compliance. Export PNG to retain transparent areas. The [transparent background guide](/transparent-background/) explains how to verify alpha transparency in the exported file.'],
@@ -150,7 +153,7 @@ const legacySources: readonly LegacyGuideSource[] = [
  ['Can I process a whole product catalog at once?','Not currently. The editor works on one photo per run and batch processing is not available today. There is no public API for automation either.'],
  ['Why does my glass or shiny product keep some of the old background?','Transparent and reflective surfaces confuse edge detection because the product literally shows the background. Use the Erase and Restore brushes to correct the mask; heavy reflections may need retouching in another editor.'],
  ['Does Clearcutt add product shadows for marketplace photos?','No. Clearcutt does not generate synthetic shadows or reflections. A neutral white or solid background keeps the listing consistent; anything more needs to be photographed or edited deliberately.']]],
- ['remove-background-portraits','Remove Portrait Backgrounds for Free','Cut out people, change a profile photo background and refine portrait edges locally with Clearcutt.',[
+ ['remove-background-portraits','Free Portrait Background Remover','Remove a portrait background online for free. Refine hair, glasses and clothing, choose white or transparent, and download a watermark-free PNG privately.',[
  ['The short answer for portraits','Open the editor in desktop Chrome or Edge, upload a sharp JPG, PNG or WebP portrait, and the model runs on your device. Refine the edge with Erase and Restore, then keep transparency, choose white or a custom color, and download a PNG at full output size without a watermark. Nothing is uploaded, which matters for photos of identifiable people.'],
  ['Start with a well-lit portrait','Choose a sharp photo with the person’s outline visible. Even lighting and a slight contrast between the person and the backdrop give the model cleaner edges to find. Use photos you own or have permission to edit, especially for pictures of other people.'],
  ['Refine hair, glasses and clothing','Hair, veils, glasses and clothing similar to the backdrop can need correction. Use a small Restore brush to recover the subject and Erase to remove remaining fragments. Work at a zoom level where you can see individual strands, and check the result against both light and dark backgrounds before saving.'],
@@ -162,7 +165,7 @@ const legacySources: readonly LegacyGuideSource[] = [
  ['How do I fix hair that lost strands or gained background fragments?','Zoom in and use a small Restore brush to bring back missing strands and a small Erase brush to remove leftover background. Check the edge against both light and dark backgrounds, since a mask that looks fine on one can fail on the other.'],
  ['Why does my result look lower detail at the edges?','Both AI models compute the mask at 512 pixels internally. The export keeps your photo’s full dimensions, but it does not add native-resolution segmentation detail, so fine edges can still need brush work.'],
  ['Can I put my portrait on a custom background color or photo?','Yes. Keep the checkerboard for transparency, pick white or a custom color, or add a background photo in the editor. Download PNG to keep transparency or JPG for an opaque image. Both formats export without a watermark.']]],
- ['remove-background-animals','Remove Animal and Pet Photo Backgrounds','Make pet cutouts, inspect fur edges and save transparent animal PNGs with Clearcutt.',[
+ ['remove-background-animals','Free Pet Background Remover for Dogs & Cats','Remove pet photo backgrounds for free. Create dog and cat cutouts, refine fur and whiskers, and download transparent PNGs without uploads or watermarks.',[
  ['The short answer for pet photos','Upload a sharp photo of your pet, let the model find the animal on your device, refine fur edges with the brushes, and download a transparent PNG at full output size and without a watermark. Desktop Chrome or Edge is recommended, and your photo stays on your device.'],
  ['Choose a clear animal photo','Start with a sharp photo where ears, paws and tail are visible. Contrast between fur and backdrop makes the edge easier to inspect. A pet that fills the frame with a plain background behind it gives the model the cleanest outline to work with.'],
  ['Standard or Detailed mode','Standard mode uses the original 98 MB model and is enough for most pet photos; Detailed mode can download up to 473 MB and can help with fine fur against a similar-colored backdrop. If your computer has limited memory or a slow connection, try Standard first and only switch to Detailed when the fur edges clearly need it.'],
@@ -305,7 +308,7 @@ const indiaPages = indiaDoc.pages.map((page): Page => {
   return {
     slug: page.slug,
     title: page.title,
-    metaTitle: page.title,
+    metaTitle: page.metaTitle ?? page.title,
     description: page.description,
     h1: page.h1,
     lead: mdProse(page.lead),
@@ -326,30 +329,31 @@ const indiaPages = indiaDoc.pages.map((page): Page => {
 });
 const newsPages: Page[] = [{
  slug:'remove-bg-shutting-down',
- title:'Is remove.bg Shutting Down? What Changes on 1 December 2026',
- metaTitle:'remove.bg Is Moving to Canva: What Changes on 1 December 2026',
- h1:'Is remove.bg shutting down? What changes on 1 December 2026',
- description:'remove.bg says its standalone background-removal service is moving to Canva on 1 December 2026, while API users are directed to Leonardo.Ai. Here is what is confirmed and where Clearcutt fits.',
- lang:'en',explicitLang:true,lastModified:contentUpdateDate,datePublished:releaseDate,isGuide:true,article:true,
+ title:'remove.bg Has Moved to Canva: What Changed',
+ metaTitle:'remove.bg Has Moved to Canva: What Changed',
+ h1:'remove.bg has moved to Canva: what users need to know',
+ description:'The remove.bg standalone website and API migration took effect on 1 December 2026. See where website users and API developers were directed, what happened to credits, and what Clearcutt can and cannot replace.',
+ lang:'en',explicitLang:true,lastModified:'2026-12-31',datePublished:releaseDate,isGuide:true,article:true,
  sections:[
-  ['What remove.bg confirms','Yes—the standalone remove.bg experience is changing. The [official remove.bg FAQ](https://www.remove.bg/faq/) says its background-removal functionality is moving into Canva. The [official remove.bg API page](https://www.remove.bg/bg/api/) says that, starting 1 December 2026, API background removal moves to Leonardo.Ai. Clearcutt is independent and is not affiliated with remove.bg, Canva or Leonardo.Ai.'],
-  ['What is changing on 1 December 2026','For people removing backgrounds through the remove.bg website, the official destination is Canva. For developers using the self-service API, remove.bg points to Leonardo.Ai. The companies may update migration details, so check the official FAQ before making account, subscription or API decisions.'],
-  ['What remove.bg users should do now','Review the official migration FAQ, save any account records you need, and test your replacement workflow before the change date. If you depend on an API, bulk processing, JPG or WebP output, mobile support or integrations, Clearcutt is not a like-for-like replacement.'],
-  ['Where Clearcutt can help','Clearcutt is useful for one photo at a time in current desktop Chrome or Edge. The photo, mask and edits stay in browser memory; Standard mode downloads about 98 MB on first use, while Detailed can download up to about 473 MB. You can refine edges with Erase and Restore, choose a background and export a PNG without a watermark. HEIC, iOS, batch processing and a public API are not supported.'],
-  ['Sources and review date','This explainer was checked on 14 November 2026 against the [remove.bg migration FAQ](https://www.remove.bg/faq/), the [remove.bg API migration notice](https://www.remove.bg/bg/api/) and [Canva’s Background Remover help page](https://www.canva.com/help/background-remover/). It will be updated if those official sources change.']
+  ['The move has already happened','The migration date has passed. Canva’s Help Center confirms that the standalone remove.bg website is no longer available from 1 December 2026 and that its background-removal functionality moved into Canva. The remove.bg API migration notice directs API users to Leonardo.Ai. Clearcutt is independent and is not affiliated with remove.bg, Canva or Leonardo.Ai.'],
+  ['What happened to the remove.bg website','People who used the standalone remove.bg website are directed to Canva’s Background Remover. Canva explains that the feature is available within Canva’s editor; check Canva’s current plan and feature terms before moving a workflow. The old standalone remove.bg experience should not be described as still waiting to move.'],
+  ['What happened to remove.bg API access','The remove.bg API notice says API background removal moved to Leonardo.Ai from 1 December 2026. If you rely on API calls, integrations, automated processing or existing credits, follow the current provider migration instructions directly. Clearcutt does not offer a public API, batch processing or automated integrations.'],
+  ['Subscriptions, credits and account information','Canva’s migration guidance explains the treatment of existing subscriptions, unused credits and account information. Because account-specific handling can differ, review the official help article or contact the provider before cancelling, purchasing or assuming that credits or account records transferred. Keep copies of any invoices and exports you need.'],
+  ['Where Clearcutt fits—and where it does not','Clearcutt is a free browser-based editor for one photo at a time in current desktop Chrome or Edge. The selected photo, mask and edits stay in browser memory on your device. You can refine edges with Erase and Restore, choose a background, and export a PNG or JPG without a watermark. It is not a like-for-like replacement for remove.bg’s API, bulk processing, integrations or mobile workflows; HEIC and iOS are not supported.'],
+  ['Official sources and review date','This update was checked on 31 December 2026 against the [Canva Help Center migration notice](https://www.canva.com/help/remove-bg-migration/), the [remove.bg API migration page](https://www.remove.bg/bg/api/) and the [Canva Background Remover page](https://www.canva.com/features/background-remover/). Provider policies can change; use the official pages for account-specific decisions.']
  ],
  faqs:[
-  ['Is remove.bg shutting down?','The standalone service is moving into Canva. remove.bg’s official FAQ describes the change as a migration of its background-removal functionality to Canva, beginning on 1 December 2026.'],
-  ['When does the remove.bg change happen?','The official remove.bg API page says the migration starts on 1 December 2026. Check remove.bg’s migration FAQ for the latest timing and account instructions.'],
-  ['Where are remove.bg API users being sent?','The official API page directs API background removal to Leonardo.Ai, which is also part of Canva. Clearcutt does not offer a public API and is not an API replacement.'],
-  ['Is Clearcutt affiliated with remove.bg or Canva?','No. Clearcutt is an independent browser-based editor and is not affiliated with remove.bg, Canva or Leonardo.Ai.'],
-  ['Can Clearcutt replace remove.bg for bulk or mobile workflows?','No. Clearcutt currently processes one photo at a time in desktop Chrome or Edge, exports PNG or JPG, and does not support an API, batch processing, HEIC or iOS.']
+  ['Has remove.bg shut down?','The standalone remove.bg website is no longer available from 1 December 2026. Canva’s Help Center says the background-removal experience moved into Canva.'],
+  ['Where can I remove a background now?','The official destination for website users is Canva’s Background Remover. Review Canva’s current feature and plan terms before moving your workflow.'],
+  ['What happened to the remove.bg API?','The remove.bg API notice directs API background-removal users to Leonardo.Ai from 1 December 2026. Clearcutt does not offer a public API and is not an API replacement.'],
+  ['Did old remove.bg credits and subscriptions transfer?','Canva’s migration guidance describes the handling of subscriptions and unused credits. The outcome can depend on the account and plan, so review the official notice or contact provider support rather than assuming that credits transferred.'],
+  ['Can Clearcutt replace remove.bg for bulk, API or mobile workflows?','No. Clearcutt currently processes one photo at a time in desktop Chrome or Edge, exports PNG or JPG, and does not support an API, batch processing, HEIC or iOS.']
  ]
 }];
 const hindiPage: Page = {
  slug: hindiSlug, title: hindiTitle, metaTitle: hindiTitle, h1: hindiTitle, description: hindiDescription,
  lang: 'hi', explicitLang: true, article: true, isGuide: true,
- datePublished: '2026-11-20', lastModified: contentCorrectionDate,
+ datePublished: '2026-11-20', lastModified: '2026-12-31',
  sections: hindiSections, faqs: hindiFaqs,
 };
 export const pages=[...legacyPages,...indiaPages,...newsPages,hindiPage];
@@ -419,7 +423,7 @@ const evidenceImage = (image: EvidenceImage): string => {
 
   return `<img src="${escapeHtml(image.src)}" alt="${escapeHtml(image.alt)}" loading="lazy" decoding="async" width="${image.width}" height="${image.height}"${srcset}${sizes}>`;
 };
-function renderPageBase(p: Page) {
+function renderLegacyPageBase(p: Page) {
  // The transparent page has its own dedicated renderer; the generic shell must
  // never render it (scripts/seo.ts delegates before reaching this point).
  if(p.slug==='transparent-background')throw new Error('transparent-background must render through renderTransparentPage');
@@ -453,6 +457,51 @@ function renderPageBase(p: Page) {
  const carEditor=p.slug==='remove-background-cars'?`<section class="car-tool" aria-labelledby="car-tool-heading"><div class="car-tool-heading"><span>FREE · NO WATERMARK</span><h2 id="car-tool-heading">Remove a car photo background</h2><p>Upload your vehicle photo. The AI model runs in your browser, and your photo stays on this device.</p></div>${editorMount}</section>`:'';
  return `<!doctype html><html lang="${p.lang||'en'}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtml(pageTitle)} | Clearcutt</title><meta name="description" content="${escapeHtml(p.description)}"><meta name="robots" content="index,follow,max-image-preview:large"><meta name="referrer" content="no-referrer"><meta property="og:site_name" content="Clearcutt Remove BG"><meta property="og:title" content="${escapeHtml(pageTitle)} | Clearcutt"><meta property="og:description" content="${escapeHtml(p.description)}"><meta property="og:type" content="website"><meta property="og:url" content="${url}"><meta property="og:image" content="${pageSocial.image}"><meta property="og:image:width" content="${pageSocial.width}"><meta property="og:image:height" content="${pageSocial.height}"><meta property="og:image:alt" content="${escapeHtml(pageSocial.alt)}"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${escapeHtml(pageTitle)} | Clearcutt"><meta name="twitter:description" content="${escapeHtml(p.description)}"><meta name="twitter:image" content="${pageSocial.image}"><meta name="twitter:image:alt" content="${escapeHtml(pageSocial.alt)}"><meta http-equiv="Content-Security-Policy" content="${p.slug==='remove-background-cars'?transparentCsp:"default-src \'none\'; style-src \'self\'; font-src \'self\'; img-src \'self\' data:; script-src https://static.cloudflareinsights.com; connect-src \'self\'; base-uri \'none\'; object-src \'none\'; form-action \'none\'"}"><link rel="canonical" href="${url}"><link rel="stylesheet" href="/seo.css">${p.slug==='remove-background-cars'?'<link rel="stylesheet" href="/assets/transparent-editor.css">':''}<script type="application/ld+json">${JSON.stringify(data)}</script></head><body><a class="skip" href="#content">Skip to content</a><header><a class="brand" href="/">◩ clearcutt.</a><nav aria-label="Main"><a href="/#workspace">Remove background</a><a href="/how-to-remove-background/">How to use</a><a href="/#plans">Pricing</a></nav></header><main id="content"><p class="breadcrumb"><a href="/">Home</a><span aria-hidden="true"> / </span>${escapeHtml(p.title)}</p><h1>${escapeHtml(p.h1||p.title)}</h1><p class="lead">${p.india?p.lead:escapeHtml(p.description)}</p>${pageMeta}${carEditor}${visualBeforeSections}${contentBody}${p.faqs.length?`<section class="faq" aria-labelledby="faq-heading"><h2 id="faq-heading">Frequently asked questions</h2>${p.faqs.map(([q,a])=>`<h3>${escapeHtml(q)}</h3><p>${p.india?mdProse(a):renderInlineMarkdown(a)}</p>`).join('')}</section>`:''}<p><a class="cta" href="/#workspace">Open the free background remover →</a></p>${p.slug==='contact'?'<p><a href="mailto:yxsingh2@gmail.com?subject=Clearcutt%20feedback">Send private feedback</a> · <a href="https://github.com/singhyashkumar/clearcut-remove-bg/issues">Open the public issue tracker</a></p>':''}<aside aria-label="Related guides"><h2>Explore Clearcutt</h2><ul>${links()}</ul></aside></main>${p.slug==='remove-background-cars'?'<script type="module" src="/assets/transparent-editor.js"></script>':''}<footer><a href="/about/">About</a><a href="/privacy/">Privacy</a><a href="/contact/">Contact</a><a href="/THIRD_PARTY_NOTICES.md">Open-source notices</a></footer></body></html>`;
 }
+function renderGuidePageBase(p: Page) {
+ const url=\`\${site}\${p.slug}/\`;
+ const pageTitle=p.metaTitle||p.title;
+ const data: Record<string, unknown> = {'@context':'https://schema.org','@type':p.article?'Article':'WebPage',name:p.title,description:p.description,url,isPartOf:{'@id':\`\${site}#website\`},breadcrumb:{'@type':'BreadcrumbList',itemListElement:[{'@type':'ListItem',position:1,name:'Clearcutt Remove BG',item:site},{'@type':'ListItem',position:2,name:p.title,item:url}]}};
+ data.author={'@type':'Organization','@id':\`\${site}#organization\`,name:'Clearcutt',url:site};
+ data.publisher={'@id':\`\${site}#organization\`};
+ data.dateModified=p.lastModified;
+ if(p.article){data.headline=p.h1||p.title;data.datePublished=p.datePublished;data.mainEntityOfPage=url;}
+ if(p.explicitLang)data.inLanguage=p.lang;
+ if(p.images&&p.images.length){const first=p.images[0];data.primaryImageOfPage={'@type':'ImageObject',url:new URL(first.src,url).href,name:first.alt,width:first.width,height:first.height};}
+ if(p.primaryImage){data.primaryImageOfPage={'@type':'ImageObject',url:new URL(p.primaryImage.src,url).href,name:p.primaryImage.alt,width:p.primaryImage.width,height:p.primaryImage.height};}
+ if(p.faqs.length)data['@graph']=[{'@type':'FAQPage','@id':\`\${url}#faq\`,mainEntity:p.faqs.map(([q,a])=>({'@type':'Question',name:q,acceptedAnswer:{'@type':'Answer',text:a}}))}];
+ const figures = (p.images || []).map(({ src, alt, caption, ...rest }) =>
+  \`<figure class="evidence">\${evidenceImage({ src, alt, ...rest })}\${caption ? \`<figcaption>\${escapeHtml(caption)}</figcaption>\` : ''}</figure>\`,
+ ).join('');
+ const tables=(p.tables||[]).map(({caption,head,rows})=>\`<div class="table-wrap"\${caption?\` role="group" aria-label="\${escapeHtml(caption)}"\`:''}><table>\${caption?\`<caption>\${escapeHtml(caption)}</caption>\`:''}<thead><tr>\${head.map(h=>\`<th scope="col">\${escapeHtml(h)}</th>\`).join('')}</tr></thead><tbody>\${rows.map(r=>\`<tr>\${r.map(c=>\`<td>\${escapeHtml(c)}</td>\`).join('')}</tr>\`).join('')}</tbody></table></div>\`).join('');
+ const visual=renderGuideVisual(p);
+ const pageSocial=p.primaryImage
+  ?{image:new URL(p.primaryImage.src,url).href,width:String(p.primaryImage.width),height:String(p.primaryImage.height),alt:p.primaryImage.alt}
+  :{image:socialImage,width:'1200',height:'630',alt:'Clearcutt Remove BG — private, on-device image background removal'};
+ const legacyBody=p.india?'':p.sections.map(([h,t])=>\`<section\${p.slug==='about'&&h==='Editorial standards'?' id="editorial-standards"':''}><h2>\${escapeHtml(h)}</h2><p>\${renderInlineMarkdown(t)}</p>\${figures}\${tables}</section>\`).join('');
+ const indiaBody=p.india?p.indiaBody:'';
+ const contentBody=p.india
+  ?\`\${indiaBody}<p class="editorial-note">Editorially checked on \${p.editorialDate}. Product behaviour can change; this guide is reviewed against the current editor and the official sources listed on this page.</p><p><a class="cta" href="#workspace">\${escapeHtml(p.indiaCta)} →</a></p>\`
+  :\`\${legacyBody}\${renderWorkflowDemo(p)}\`;
+ const pageMeta=\`<p class="page-meta">Maintained by <a href="/about/#editorial-standards">Clearcutt</a> · Last updated <time datetime="\${p.lastModified}">\${new Date(\`\${p.lastModified}T00:00:00Z\`).toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'})}</time></p>\`;
+ const leadHtml=p.india?p.lead:escapeHtml(p.description);
+ let editor=editorMount;
+ if(p.slug==='amazon-flipkart-meesho-product-white-background')
+  editor=editor.replace('id="workspace" data-mode="upload"','id="workspace" data-mode="upload" data-default-background="white"');
+ const faqHtml=p.faqs.length
+  ?\`<section class="faq" aria-labelledby="faq-heading"><h2 id="faq-heading">Frequently asked questions</h2>\${p.faqs.map(([q,a])=>\`<h3>\${escapeHtml(q)}</h3><p>\${p.india?mdProse(a):renderInlineMarkdown(a)}</p>\`).join('')}</section>\`
+  :'';
+ const renderedVisual=visual;
+ const related=\`<aside class="cc-related-guides" aria-label="Related Clearcutt guides"><h2>Explore Clearcutt</h2><ul>\${links()}</ul></aside>\`;
+ const editorAndVisual=\`\${renderSubpageEditor(editor)}\${renderedVisual}\`;
+ const homeSections=renderSubpageHomeSections(subpageCategory(p.slug));
+ return \`<!doctype html><html lang="\${p.lang||'en'}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>\${escapeHtml(pageTitle)} | Clearcutt</title><meta name="description" content="\${escapeHtml(p.description)}"><meta name="robots" content="index,follow,max-image-preview:large"><meta name="referrer" content="no-referrer"><meta property="og:site_name" content="Clearcutt"><meta property="og:title" content="\${escapeHtml(pageTitle)} | Clearcutt"><meta property="og:description" content="\${escapeHtml(p.description)}"><meta property="og:type" content="\${p.article?'article':'website'}"><meta property="og:url" content="\${url}"><meta property="og:image" content="\${pageSocial.image}"><meta property="og:image:width" content="\${pageSocial.width}"><meta property="og:image:height" content="\${pageSocial.height}"><meta property="og:image:alt" content="\${escapeHtml(pageSocial.alt)}"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="\${escapeHtml(pageTitle)} | Clearcutt"><meta name="twitter:description" content="\${escapeHtml(p.description)}"><meta name="twitter:image" content="\${pageSocial.image}"><meta name="twitter:image:alt" content="\${escapeHtml(pageSocial.alt)}"><meta http-equiv="Content-Security-Policy" content="\${transparentCsp}"><link rel="canonical" href="\${url}"><link rel="stylesheet" href="/seo.css"><link rel="stylesheet" href="/subpage-home.css"><link rel="stylesheet" href="/assets/transparent-editor.css"><script type="application/ld+json">\${JSON.stringify(data)}</script></head><body class="cc-subpage-page"><a class="skip" href="#content">Skip to content</a>\${renderSubpageHeader()}<main id="content" class="cc-subpage-main">\${renderSubpageHero({title:p.title,h1:p.h1||p.title,leadHtml,pageMeta})}\${editorAndVisual}<div class="cc-article-body">\${contentBody}</div>\${homeSections}\${faqHtml}<p class="cc-article-cta"><a class="cta" href="#workspace">Open the free background remover →</a></p>\${related}</main>\${renderSubpageFloatingCta()}\${renderSubpageFooter()}<script type="module" src="/assets/transparent-editor.js"></script></body></html>\`;
+}
+
+function renderPageBase(p: Page) {
+ if(p.isGuide && p.slug!=='remove-background-cars') return renderGuidePageBase(p);
+ return renderLegacyPageBase(p);
+}
+
 export function renderPage(p: Page) {
  // Consolidated renderer ownership: the transparent landing page is produced
  // exclusively by renderTransparentPage (byte-parity duplication deliberately
@@ -507,10 +556,18 @@ export const sitemapLastmod: Record<string, string> = {
  'passport-exam-form-white-background': '2026-12-04',
  'amazon-flipkart-meesho-product-white-background': contentUpdateInstant,
  'remove-background-from-signature-png': contentUpdateInstant,
- 'remove-bg-shutting-down': contentUpdateInstant,
- 'photo-ka-background-kaise-hataye': contentCorrectionInstant,
+ 'remove-bg-shutting-down': '2026-12-31',
+ 'photo-ka-background-kaise-hataye': '2026-12-31',
  'photo-background-hindi': contentCorrectionInstant,
  'remove-background-cars': galleryRedesignInstant,
+ 'remove-background-products': '2026-12-31',
+ 'remove-background-portraits': '2026-12-31',
+ 'remove-background-animals': '2026-12-31',
+ 'how-to-remove-background': '2026-12-31',
+ 'passport-exam-form-white-background': '2026-12-31',
+ 'amazon-flipkart-meesho-product-white-background': '2026-12-31',
+ 'remove-background-from-signature-png': '2026-12-31',
+ 'photo-background-hindi': '2026-12-31',
  'transparent-background': transparentContentUpdateDate,
 };
 export const sitemap=`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>${site}</loc><lastmod>${contentUpdateInstant}</lastmod></url>${pages.map(p=>`<url><loc>${site}${p.slug}/</loc><lastmod>${sitemapLastmod[p.slug] ?? p.lastModified}</lastmod></url>`).join('')}</urlset>\n`;
