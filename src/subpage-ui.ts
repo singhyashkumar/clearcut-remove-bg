@@ -26,7 +26,7 @@ export function initSubpageUi(doc: Document = document): void {
     };
     const updateSplit = () => {
       const value = Math.max(0, Math.min(100, Number(slider?.value ?? 50)));
-      quality.style.setProperty('--cc-split', value + '%');
+      quality.dataset.split = String(value);
       slider?.setAttribute('aria-valuetext', value + '% studio background visible');
     };
     const choose = (button: HTMLButtonElement) => {
@@ -38,7 +38,7 @@ export function initSubpageUi(doc: Document = document): void {
       after.src = image;
       before.src = image;
       after.alt = 'Original ' + key + ' Clearcutt illustration on a transparency preview';
-      quality.style.setProperty('--cc-backdrop', backdrops[key]);
+      // The selected category is reflected in data-cc-category; external CSS controls the backdrop.
       for (const tab of tabs) {
         const selected = tab === button;
         tab.setAttribute('aria-selected', String(selected));
@@ -80,8 +80,7 @@ export function initSubpageUi(doc: Document = document): void {
         const key = button.dataset.ccFinishColor;
         if (!key || !Object.hasOwn(backgrounds, key)) return;
         finish.dataset.ccFinish = key;
-        const stage = finish.querySelector<HTMLElement>('.cc-finish-stage');
-        stage?.style.setProperty('--cc-finish-bg', backgrounds[key]);
+        // The selected background is reflected in data-cc-finish; external CSS controls the preview.
         for (const item of buttons) item.setAttribute('aria-pressed', String(item === button));
         if (status) status.textContent = key === 'transparent' ? 'Transparent background' : key[0].toUpperCase() + key.slice(1) + ' background';
       });
