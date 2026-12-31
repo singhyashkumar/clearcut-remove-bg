@@ -248,7 +248,7 @@ const renderIndiaSection=(section: IndiaSection)=>{
 // brand-spelling sweep then; its genuine content correction is dated separately
 // below (25 November JPG-export accuracy fix), as are other page-specific dates.
 const indiaContentUpdate = new Set(['passport-exam-form-white-background','amazon-flipkart-meesho-product-white-background','remove-background-from-signature-png']);
-const indiaCorrectionDates: Record<string, string> = {'photo-ka-background-kaise-hataye': contentCorrectionDate,'passport-exam-form-white-background':'2026-12-04'};
+const indiaCorrectionDates: Record<string, string> = {'photo-ka-background-kaise-hataye':'2026-12-31','passport-exam-form-white-background':'2026-12-31','amazon-flipkart-meesho-product-white-background':'2026-12-31','remove-background-from-signature-png':'2026-12-31'};
 const legacySlugs = new Set(legacyPages.map(({ slug }) => slug));
 const generatedSlugs = new Set([
   ...legacySlugs,
@@ -338,15 +338,15 @@ const newsPages: Page[] = [{
   ['The move has already happened','The migration date has passed. Canva’s Help Center confirms that the standalone remove.bg website is no longer available from 1 December 2026 and that its background-removal functionality moved into Canva. The remove.bg API migration notice directs API users to Leonardo.Ai. Clearcutt is independent and is not affiliated with remove.bg, Canva or Leonardo.Ai.'],
   ['What happened to the remove.bg website','People who used the standalone remove.bg website are directed to Canva’s Background Remover. Canva explains that the feature is available within Canva’s editor; check Canva’s current plan and feature terms before moving a workflow. The old standalone remove.bg experience should not be described as still waiting to move.'],
   ['What happened to remove.bg API access','The remove.bg API notice says API background removal moved to Leonardo.Ai from 1 December 2026. If you rely on API calls, integrations, automated processing or existing credits, follow the current provider migration instructions directly. Clearcutt does not offer a public API, batch processing or automated integrations.'],
-  ['Subscriptions, credits and account information','Canva’s migration guidance explains the treatment of existing subscriptions, unused credits and account information. Because account-specific handling can differ, review the official help article or contact the provider before cancelling, purchasing or assuming that credits or account records transferred. Keep copies of any invoices and exports you need.'],
+  ['Subscriptions, credits and account information','Canva’s migration notice says annual subscriptions continued until 1 December 2026 and unused time was automatically refunded to the original payment method. Monthly subscriptions ended on that date, and unused credits expired. remove.bg account data, credit-usage reports and invoices can no longer be downloaded directly; contact Canva support if you need copies of records.'],
   ['Where Clearcutt fits—and where it does not','Clearcutt is a free browser-based editor for one photo at a time in current desktop Chrome or Edge. The selected photo, mask and edits stay in browser memory on your device. You can refine edges with Erase and Restore, choose a background, and export a PNG or JPG without a watermark. It is not a like-for-like replacement for remove.bg’s API, bulk processing, integrations or mobile workflows; HEIC and iOS are not supported.'],
-  ['Official sources and review date','This update was checked on 31 December 2026 against the [Canva Help Center migration notice](https://www.canva.com/help/remove-bg-migration/), the [remove.bg API migration page](https://www.remove.bg/bg/api/) and the [Canva Background Remover page](https://www.canva.com/features/background-remover/). Provider policies can change; use the official pages for account-specific decisions.']
+  ['Official sources and review date','This update was checked on 31 December 2026 against the [Canva Help Center migration notice](https://www.canva.com/help/removebg-migrated-to-canva/), the [remove.bg API migration page](https://migration.remove.bg/api/) and the [Canva Background Remover page](https://www.canva.com/features/background-remover/). Provider policies can change; use the official pages for account-specific decisions.']
  ],
  faqs:[
   ['Has remove.bg shut down?','The standalone remove.bg website is no longer available from 1 December 2026. Canva’s Help Center says the background-removal experience moved into Canva.'],
   ['Where can I remove a background now?','The official destination for website users is Canva’s Background Remover. Review Canva’s current feature and plan terms before moving your workflow.'],
   ['What happened to the remove.bg API?','The remove.bg API notice directs API background-removal users to Leonardo.Ai from 1 December 2026. Clearcutt does not offer a public API and is not an API replacement.'],
-  ['Did old remove.bg credits and subscriptions transfer?','Canva’s migration guidance describes the handling of subscriptions and unused credits. The outcome can depend on the account and plan, so review the official notice or contact provider support rather than assuming that credits transferred.'],
+  ['What happened to unused remove.bg credits and subscriptions?','Canva says unused credits expired on 1 December 2026. Annual subscriptions continued until that date and unused time was refunded automatically; monthly subscriptions ended then. Contact Canva support if you need copies of account records or invoices.'],
   ['Can Clearcutt replace remove.bg for bulk, API or mobile workflows?','No. Clearcutt currently processes one photo at a time in desktop Chrome or Edge, exports PNG or JPG, and does not support an API, batch processing, HEIC or iOS.']
  ]
 }];
@@ -493,7 +493,7 @@ function renderGuidePageBase(p: Page) {
  const renderedVisual=visual;
  const related=`<aside class="cc-related-guides" aria-label="Related Clearcutt guides"><h2>Explore Clearcutt</h2><ul>${links()}</ul></aside>`;
  const editorAndVisual=`${renderSubpageEditor(editor)}${renderedVisual}`;
- const homeSections=renderSubpageHomeSections(subpageCategory(p.slug));
+ const homeSections=renderSubpageHomeSections(subpageCategory(p.slug), false);
  return `<!doctype html><html lang="${p.lang||'en'}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtml(pageTitle)} | Clearcutt</title><meta name="description" content="${escapeHtml(p.description)}"><meta name="robots" content="index,follow,max-image-preview:large"><meta name="referrer" content="no-referrer"><meta property="og:site_name" content="Clearcutt"><meta property="og:title" content="${escapeHtml(pageTitle)} | Clearcutt"><meta property="og:description" content="${escapeHtml(p.description)}"><meta property="og:type" content="${p.article?'article':'website'}"><meta property="og:url" content="${url}"><meta property="og:image" content="${pageSocial.image}"><meta property="og:image:width" content="${pageSocial.width}"><meta property="og:image:height" content="${pageSocial.height}"><meta property="og:image:alt" content="${escapeHtml(pageSocial.alt)}"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${escapeHtml(pageTitle)} | Clearcutt"><meta name="twitter:description" content="${escapeHtml(p.description)}"><meta name="twitter:image" content="${pageSocial.image}"><meta name="twitter:image:alt" content="${escapeHtml(pageSocial.alt)}"><meta http-equiv="Content-Security-Policy" content="${transparentCsp}"><link rel="canonical" href="${url}"><link rel="stylesheet" href="/seo.css"><link rel="stylesheet" href="/subpage-home.css"><link rel="stylesheet" href="/assets/transparent-editor.css"><script type="application/ld+json">${JSON.stringify(data)}</script></head><body class="cc-subpage-page"><a class="skip" href="#content">Skip to content</a>${renderSubpageHeader()}<main id="content" class="cc-subpage-main">${renderSubpageHero({title:p.title,h1:p.h1||p.title,leadHtml,pageMeta})}${editorAndVisual}<div class="cc-article-body">${contentBody}</div>${homeSections}${faqHtml}<p class="cc-article-cta"><a class="cta" href="#workspace">Open the free background remover →</a></p>${related}</main>${renderSubpageFloatingCta()}${renderSubpageFooter()}<script type="module" src="/assets/transparent-editor.js"></script></body></html>`;
 }
 
@@ -549,26 +549,20 @@ export const robots=`User-agent: Mediapartners-Google\nAllow: /\nDisallow: /THIR
 // that accurate day is already recorded and no newer change exists. Never set
 // these to the build timestamp or the current date.
 export const sitemapLastmod: Record<string, string> = {
- 'remove-background-products': contentUpdateInstant,
- 'remove-background-portraits': contentUpdateInstant,
- 'about': docsUpdateInstant,
- 'privacy': '2026-12-22',
- 'passport-exam-form-white-background': '2026-12-04',
- 'amazon-flipkart-meesho-product-white-background': contentUpdateInstant,
- 'remove-background-from-signature-png': contentUpdateInstant,
- 'remove-bg-shutting-down': '2026-12-31',
- 'photo-ka-background-kaise-hataye': '2026-12-31',
- 'photo-background-hindi': contentCorrectionInstant,
- 'remove-background-cars': galleryRedesignInstant,
  'remove-background-products': '2026-12-31',
  'remove-background-portraits': '2026-12-31',
  'remove-background-animals': '2026-12-31',
  'how-to-remove-background': '2026-12-31',
+ 'about': docsUpdateInstant,
+ 'privacy': '2026-12-22',
  'passport-exam-form-white-background': '2026-12-31',
  'amazon-flipkart-meesho-product-white-background': '2026-12-31',
  'remove-background-from-signature-png': '2026-12-31',
+ 'remove-bg-shutting-down': '2026-12-31',
+ 'photo-ka-background-kaise-hataye': '2026-12-31',
  'photo-background-hindi': '2026-12-31',
- 'transparent-background': transparentContentUpdateDate,
+ 'remove-background-cars': galleryRedesignInstant,
+ 'transparent-background': '2026-12-31',
 };
 export const sitemap=`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>${site}</loc><lastmod>${contentUpdateInstant}</lastmod></url>${pages.map(p=>`<url><loc>${site}${p.slug}/</loc><lastmod>${sitemapLastmod[p.slug] ?? p.lastModified}</lastmod></url>`).join('')}</urlset>\n`;
 export function seoPlugin(): Plugin {let outDir: string;return {name:'clearcut-seo',configResolved(config){outDir=resolve(config.root,config.build.outDir);},transformIndexHtml:enhanceHome,closeBundle(){for(const p of pages){const directory=resolve(outDir,p.slug);mkdirSync(directory,{recursive:true});writeFileSync(resolve(directory,'index.html'),renderPage(p));}writeFileSync(resolve(outDir,'robots.txt'),robots);writeFileSync(resolve(outDir,'sitemap.xml'),sitemap);
@@ -579,7 +573,8 @@ const assets=readdirSync(resolve(outDir,'assets'));
 const editorJs=assets.filter(file=>/^transparent-editor-[A-Za-z0-9_-]+\.js$/.test(file));
 const editorCss=assets.filter(file=>/^transparent-editor-[A-Za-z0-9_-]+\.css$/.test(file));
 if(editorJs.length!==1||editorCss.length!==1)throw new Error(`Expected exactly one transparent-editor JS and CSS bundle, got ${JSON.stringify({editorJs,editorCss})}`);
-for(const slug of ['transparent-background','passport-exam-form-white-background','remove-background-cars']){
+const interactivePageSlugs=['transparent-background','passport-exam-form-white-background','remove-background-cars',...pages.filter(page=>page.isGuide&&!['transparent-background','passport-exam-form-white-background','remove-background-cars'].includes(page.slug)).map(page=>page.slug)];
+for(const slug of interactivePageSlugs){
  const pagePath=resolve(outDir,slug,'index.html');
  let pageHtml=readFileSync(pagePath,'utf8');
  for(const [placeholder,bundle] of [['/assets/transparent-editor.js',editorJs[0]],['/assets/transparent-editor.css',editorCss[0]]] as const){
