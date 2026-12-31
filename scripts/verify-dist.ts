@@ -98,7 +98,7 @@ assert.doesNotMatch(transparentHtml, /razorpay|googleapis|firebase/, 'transparen
 
 const subpageCss = resolve(root, 'subpage-home.css');
 assert.ok(existsSync(subpageCss), 'Homepage-inspired subpage CSS must be copied into the deployment root.');
-const subpageBundles = readdirSync(resolve(root, 'assets')).filter(file => /^subpage-ui-[A-Za-z0-9_-]+\\.js$/.test(file));
+const subpageBundles = readdirSync(resolve(root, 'assets')).filter(file => /^subpage-ui-[A-Za-z0-9_-]+\.js$/.test(file));
 assert.equal(subpageBundles.length, 1, 'Exactly one dedicated subpage interaction bundle must be built.');
 
 for (const page of pages) {
@@ -117,7 +117,7 @@ for (const page of pages) {
 }
 
 const carOnly = readFileSync(resolve(root, 'remove-background-cars/index.html'), 'utf8');
-assert.doesNotMatch(carOnly, /cc-subpage-page|cc-home-section|subpage-home\\.css|subpage-ui-/,
+assert.doesNotMatch(carOnly, /cc-subpage-page|cc-home-section|subpage-home\.css|subpage-ui-/,
   'the existing car page must remain on its original markup, CSS and script path');
 const socialCard = readFileSync(resolve(root, 'artwork/clearcut-social-card.png'));
 assert.equal(socialCard.subarray(1, 4).toString(), 'PNG', 'Social card must be a PNG');
