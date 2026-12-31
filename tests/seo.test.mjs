@@ -794,7 +794,7 @@ test('the Devanagari and Hinglish guides retain independent canonicals and recip
   for(const [alt,altSlug] of routes)assert.ok(html.includes(`rel="alternate" hreflang="${alt}" href="https://clearcutt.in/${altSlug}/"`));
  }
  const hindi=renderPage(pages.find(p=>p.slug===routes[0][1]));
- assert.match(hindi,/<h1>फ़ोटो का बैकग्राउंड कैसे हटाएँ\?<\/h1>/);
+ assert.match(hindi,/<h1 id="cc-page-title">फ़ोटो का बैकग्राउंड कैसे हटाएँ\?<\/h1>/);
  assert.match(hindi,/अक्सर पूछे जाने वाले सवाल/);
 });
 test('the Hindi and Hinglish guides accurately describe both PNG and JPG exports',()=>{
@@ -873,7 +873,11 @@ test('visible FAQ answers exactly match their FAQPage structured data on the tra
   const faqNode=data['@graph']?.find(node=>node['@type']==='FAQPage')??(data['@type']==='FAQPage'?data:null);
   assert.ok(faqNode,`${slug} must keep its FAQPage structured data`);
   const expected=faqNode.mainEntity.map(item=>[item.name,item.acceptedAnswer.text]);
-  const visible=[...html.matchAll(/<h3>([^<]+)<\/h3><p>(.*?)<\/p>/g)].map(match=>[unescape(match[1]),unescape(match[2])]);
+  const faqStart=html.indexOf('<section class="faq"');
+  const faqEnd=html.indexOf('</section>',faqStart);
+  assert.ok(faqStart>=0&&faqEnd>faqStart,`${slug} must render a visible FAQ section`);
+  const faqHtml=html.slice(faqStart,faqEnd);
+  const visible=[...faqHtml.matchAll(/<h3>([^<]+)<\/h3><p>(.*?)<\/p>/g)].map(match=>[unescape(match[1]),unescape(match[2])]);
   assert.equal(visible.length,expected.length,`${slug} must render one visible answer per structured question`);
   assert.deepEqual(visible,expected,`${slug} visible FAQ content must stay synchronised with its structured data`);
  }
@@ -894,7 +898,8 @@ test('india pages render the passport warning before editing steps, callouts, ci
   const contextual=[...page.matchAll(/<p class="contextual"><a href="([^"]+)">([^<]+)<\/a><\/p>/g)].map(m=>m[1]);
   assert.ok(contextual.length>=2,`${p.slug} must render its contextual links`);
   for(const href of contextual)assert.ok(pages.some(target=>`/${target.slug}/`===href)||href==='/#plans'||href==='/#workspace'||href==='/privacy/',`${p.slug} contextual link ${href} must target a real page`);
-  const cta=page.match(/<a class="cta" href="\/#workspace">([^<]+) →<\/a>/);
+  const cta=page.match(/<a class="cc-primary-link" href="#workspace">([^<]+)</)
+    ||page.match(/<a class="cta" href="(?:\/#workspace|#workspace)">([^<]+)</);
    if(p.slug==='passport-exam-form-white-background')assert.match(page,/<a class="p-final-button" href="#workspace">/,'passport page CTA must return to the live editor');
    else assert.ok(cta&&cta[1].length>10,`${p.slug} primary CTA must use its anchor text`);
   const data=JSON.parse([...page.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/gs)].map(m=>m[1])[0]);
