@@ -129,7 +129,7 @@ const pageDates: Record<string, string> = {
 };
 const policySlugs = new Set(['about', 'privacy', 'contact']);
 const legacySources: readonly LegacyGuideSource[] = [
- ['how-to-remove-background','How to Remove an Image Background for Free','Learn to remove backgrounds, refine edges and export transparent PNGs with Clearcutt.',[
+ ['how-to-remove-background','How to Remove a Photo Background Free (Step by Step)','Remove a photo background online with Clearcutt: upload a JPG, PNG or WebP, refine the edges with Erase and Restore, and download a transparent PNG. Free, private and no watermark.',[
  ['The short answer','Clearcutt removes a photo background directly in your browser at no cost. Open the editor in desktop Chrome or Edge, select, drop or paste a JPG, PNG or WebP photo, and the AI model runs on your device. Compare the result with your original, correct the edges with the Erase and Restore brushes, then download a PNG without a watermark. No installation is needed, and background removal works without signing in.'],
  ['Step 1 — Choose your photo','Open the editor and select, drop or paste a JPG, PNG or WebP. The limit is 20 MB and 25 megapixels, and a sharp image with a clearly visible subject is easier to inspect and refine. If you want to try the workflow before using one of your own photos, load the sample photo in the editor first.'],
  ['Step 2 — Run the model on your device','Standard mode downloads about 98 MB on first use; Detailed mode can download up to 473 MB. Browser caching can help later runs, but files can be cleared or evicted. Keep the tab open and allow time for your device to finish. Your photo is processed in the browser.'],
