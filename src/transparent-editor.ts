@@ -12,10 +12,8 @@
 import './editor.css';
 import './transparent.css';
 import {initEditor} from './editor-core.ts';
-import {initSubpageUi} from './subpage-ui.ts';
 
 initEditor();
-initSubpageUi();
 
 const sampleTrack = document.getElementById('t-sample-track');
 
