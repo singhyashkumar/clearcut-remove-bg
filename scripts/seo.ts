@@ -103,8 +103,6 @@ const docsUpdateDate = '2026-11-22';
 const docsUpdateInstant = '2026-11-22T08:40:02Z';
 // 25 November 2026 JPG-export accuracy correction: the Hindi and Hinglish guides
 // only (commit instant pinned in the sitemap below).
-const contentCorrectionDate = '2026-11-25';
-const contentCorrectionInstant = '2026-11-25T04:22:00Z';
 // 27 November 2026 visual update: the car guide gained a gallery of genuine
 // owner-supplied car examples and the transparent guide gained the opaque-JPEG
 // comparison. The sitemap below keeps each page's latest precise update date.
@@ -115,7 +113,6 @@ const visualUpdateDate = '2026-11-27';
 const galleryRedesignInstant = '2026-11-27T16:36:00Z';
 // 2 December 2026 transparent-page answer and factual-reference update.
 // A date-only lastmod is used because the content-change day is known.
-const transparentContentUpdateDate = '2026-12-02';
 const pageDates: Record<string, string> = {
  'how-to-remove-background': '2026-12-31',
  'remove-background-products': '2026-12-31',
