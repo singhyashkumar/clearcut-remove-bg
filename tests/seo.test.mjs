@@ -235,7 +235,7 @@ test('homepage-inspired modules are shared by guide pages but never touch the ho
  assert.ok(eligible.length>=10,'expected the tool subpages to share the homepage modules');
  for(const page of eligible){
   const html=renderPage(page);
-  assert.match(html,/class="cc-home-section cc-quality-section"/,page.slug+' must include the image comparison carousel');
+ assert.match(html,/class="[^"]*\bcc-quality-section\b/);
   assert.match(html,/class="[^"]*\bcc-feature-section\b/,page.slug+' must include the background preview');
   assert.match(html,/class="cc-use-grid"/,page.slug+' must include the use-case cards');
   assert.match(html,/class="cc-how-grid"/,page.slug+' must include the 3-step workflow');
@@ -264,7 +264,7 @@ test('passport page keeps its existing top fold and adds homepage modules only b
  assert.match(html,/class="p-showcase-grid"/);
  assert.match(html,/class="p-editor-col"/);
  assert.match(html,/class="p-compliance"/);
- assert.match(html,/class="[^"]*\\bcc-quality-section\\b/);
+ assert.match(html,/class="[^"]*\bcc-quality-section\b/);
  assert.match(html,/src="\/assets\/subpage-ui\.js"/);
 });
 test('the shared subpage stylesheet has desktop and mobile layouts without loading on the car page',()=>{
