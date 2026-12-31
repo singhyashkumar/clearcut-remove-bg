@@ -96,6 +96,29 @@ assert.ok(existsSync(resolve(root, editorStylesheet[1].slice(1))), `Missing edit
 assert.doesNotMatch(transparentHtml, /http-equiv=[\"']Content-Security-Policy[\"']/i, 'transparent page must not retain a static CSP meta policy that blocks AdSense without a response nonce');
 assert.doesNotMatch(transparentHtml, /razorpay|googleapis|firebase/, 'transparent page must not ship payment or authentication code or CSP origins');
 
+const subpageCss = resolve(root, 'subpage-home.css');
+assert.ok(existsSync(subpageCss), 'Homepage-inspired subpage CSS must be copied into the deployment root.');
+const subpageBundles = readdirSync(resolve(root, 'assets')).filter(file => /^subpage-ui-[A-Za-z0-9_-]+\\.js$/.test(file));
+assert.equal(subpageBundles.length, 1, 'Exactly one dedicated subpage interaction bundle must be built.');
+
+for (const page of pages) {
+  const pageHtml = readFileSync(resolve(root, page.slug, 'index.html'), 'utf8');
+  const usesHomepageSubpageSystem = page.isGuide && page.slug !== 'remove-background-cars';
+  if (usesHomepageSubpageSystem) {
+    assert.ok(pageHtml.includes('/subpage-home.css'), page.slug + ' must load the scoped homepage-inspired stylesheet');
+    assert.ok(pageHtml.includes('/assets/' + subpageBundles[0]), page.slug + ' must load the dedicated subpage interactions bundle');
+    assert.ok(pageHtml.includes('data-cc-quality'), page.slug + ' must include the interactive comparison carousel');
+    assert.ok(pageHtml.includes('data-cc-floating-cta'), page.slug + ' must include the floating editor CTA');
+    assert.ok(pageHtml.includes('/assets/transparent-editor-'), page.slug + ' must load the shared on-page editor bundle');
+  } else {
+    assert.equal(pageHtml.includes('/subpage-home.css'), false, page.slug + ' must not inherit the new subpage styles');
+    assert.equal(pageHtml.includes('subpage-ui-'), false, page.slug + ' must not load the new subpage interactions');
+  }
+}
+
+const carOnly = readFileSync(resolve(root, 'remove-background-cars/index.html'), 'utf8');
+assert.doesNotMatch(carOnly, /cc-subpage-page|cc-home-section|subpage-home\\.css|subpage-ui-/,
+  'the existing car page must remain on its original markup, CSS and script path');
 const socialCard = readFileSync(resolve(root, 'artwork/clearcut-social-card.png'));
 assert.equal(socialCard.subarray(1, 4).toString(), 'PNG', 'Social card must be a PNG');
 console.log(`Verified ${urls.length} crawlable pages, ${assetPaths.length} built assets and social metadata.`);
