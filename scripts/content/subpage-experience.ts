@@ -8,7 +8,7 @@ type HeroOptions = Readonly<{
 }>;
 
 const categories = [
-  { key: 'products', label: 'Products', detail: 'Catalog photos and clean edges', alt: 'Original Clearcutt camera illustration on a transparent background' },
+  { key: 'products', label: 'Products', detail: 'Catalog photos and clean edges', alt: 'Original Clearcutt product illustration on a transparent background' },
   { key: 'people', label: 'People', detail: 'Portraits, hair and clothing', alt: 'Original Clearcutt portrait illustration on a transparent background' },
   { key: 'animals', label: 'Animals', detail: 'Pets, fur and whiskers', alt: 'Original Clearcutt animal illustration on a transparent background' },
   { key: 'cars', label: 'Cars', detail: 'Vehicle photos and glass edges', alt: 'Original Clearcutt car illustration on a transparent background' },
@@ -79,7 +79,7 @@ export function renderSubpageVideoSection(): string {
 export function renderSubpageHomeSections(initialCategory = 'products', includeVideo = true): string {
   const selected = categories.find(item => item.key === initialCategory) || categories[0];
   const tabs = categories.map((item, index) =>
-    '<button type="button" role="tab" data-cc-category="' + item.key + '" aria-controls="cc-quality-frame" aria-selected="' + String(item.key === selected.key) + '" tabindex="' + (item.key === selected.key ? '0' : '-1') + '">' + item.label + '</button>'
+    '<button type="button" id="cc-quality-tab-' + item.key + '" role="tab" data-cc-category="' + item.key + '" aria-controls="cc-quality-frame" aria-selected="' + String(item.key === selected.key) + '" tabindex="' + (item.key === selected.key ? '0' : '-1') + '">' + item.label + '</button>'
   ).join('');
   const gallery = categories.map(item =>
     '<figure class="cc-inspiration-card"><img src="/artwork/gallery/' + item.key + '.webp" width="1536" height="1024" loading="lazy" decoding="async" alt="' + escapeHtml(item.alt) + '"><figcaption><strong>' + item.label + '</strong><span>' + item.detail + '</span></figcaption></figure>'
