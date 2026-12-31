@@ -56,7 +56,8 @@ export default defineConfig(({ mode }) => {
         input: {
           main: resolve('index.html'),
           admin: resolve('admin/index.html'),
-          'transparent-editor': resolve('src/transparent-editor.ts')
+          'transparent-editor': resolve('src/transparent-editor.ts'),
+          'subpage-ui': resolve('src/subpage-ui-entry.ts')
         }
       }
     },
