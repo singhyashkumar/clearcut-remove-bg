@@ -218,17 +218,63 @@ test('remove.bg migration explainer is factual, sourced and uses Article schema'
  const page=pages.find(item=>item.slug==='remove-bg-shutting-down');
  assert.ok(page,'time-sensitive migration explainer must be generated');
  const html=renderPage(page);
- assert.match(html,/https:\/\/www\.remove\.bg\/faq\//);
- assert.match(html,/https:\/\/www\.remove\.bg\/bg\/api\//);
- assert.match(html,/https:\/\/www\.canva\.com\/help\/background-remover\//);
+ assert.match(html,/https:\/\/www\.canva\.com\/help\/removebg-migrated-to-canva\//);
+ assert.match(html,/https:\/\/migration\.remove\.bg\/api\//);
+ assert.match(html,/https:\/\/www\.canva\.com\/features\/background-remover\//);
  assert.match(html,/not affiliated with remove\.bg, Canva or Leonardo\.Ai/i);
  assert.match(html,/does not offer a public API/);
  const data=JSON.parse(html.match(/<script type="application\/ld\+json">(.*?)<\/script>/s)[1]);
  assert.equal(data['@type'],'Article');
  assert.equal(data.datePublished,'2026-11-14');
- assert.equal(data.dateModified,'2026-11-20');
+ assert.equal(data.dateModified,'2026-12-31');
  assert.equal(data.author.name,'Clearcutt');
  assert.equal(data.mainEntityOfPage,'https://clearcutt.in/remove-bg-shutting-down/');
+});
+test('homepage-inspired modules are shared by guide pages but never touch the home or car page',()=>{
+ const eligible=pages.filter(page=>page.isGuide&&!['remove-background-cars'].includes(page.slug));
+ assert.ok(eligible.length>=10,'expected the tool subpages to share the homepage modules');
+ for(const page of eligible){
+  const html=renderPage(page);
+ assert.match(html,/class="[^"]*\bcc-quality-section\b/);
+  assert.match(html,/class="[^"]*\bcc-feature-section\b/,page.slug+' must include the background preview');
+  assert.match(html,/class="cc-use-grid"/,page.slug+' must include the use-case cards');
+  assert.match(html,/class="cc-how-grid"/,page.slug+' must include the 3-step workflow');
+  assert.match(html,/class="cc-inspiration-grid"/,page.slug+' must include the inspiration gallery');
+  assert.match(html,/data-cc-floating-cta/,page.slug+' must include the floating editor CTA');
+  assert.match(html,/href="\/subpage-home\.css"/,page.slug+' must use the scoped responsive stylesheet');
+  assert.match(html,/src="\/assets\/subpage-ui\.js"/,page.slug+' must load the isolated module interactions');
+  assert.match(html,/id="workspace"/,page.slug+' must retain the shared image editor');
+ }
+ const car=renderPage(pages.find(page=>page.slug==='remove-background-cars'));
+ assert.doesNotMatch(car,/cc-home-section|cc-page-hero|cc-floating-cta|subpage-home\.css|subpage-ui\.js/,
+  'the existing car page must not inherit the new layout or interaction bundle');
+ const home=enhanceHome(readFileSync(new URL('../index.html',import.meta.url),'utf8'));
+ assert.doesNotMatch(home,/cc-home-section|cc-page-hero|subpage-home\.css|subpage-ui\.js/,
+  'the homepage markup must remain outside the new subpage system');
+});
+test('passport page keeps its existing top fold and adds homepage modules only below the original page content',()=>{
+ const html=renderPage(pages.find(page=>page.slug==='passport-exam-form-white-background'));
+ const heroStart=html.indexOf('<section class="p-hero"');
+ const heroEnd=html.indexOf('</section>',heroStart);
+ const moduleStart=html.indexOf('<section class="cc-home-section');
+ assert.ok(heroStart>=0&&heroEnd>heroStart,'the existing passport hero must remain present');
+ assert.ok(moduleStart>heroEnd,'new homepage modules must be below the existing passport top section');
+ assert.match(html,/id="p-title"/);
+ assert.match(html,/id="passport-photo-rules"/);
+ assert.match(html,/class="p-showcase-grid"/);
+ assert.match(html,/class="p-editor-col"/);
+ assert.match(html,/class="p-compliance"/);
+ assert.match(html,/class="[^"]*\bcc-quality-section\b/);
+ assert.match(html,/src="\/assets\/subpage-ui\.js"/);
+});
+test('the shared subpage stylesheet has desktop and mobile layouts without loading on the car page',()=>{
+ const css=readFileSync(new URL('../public/subpage-home.css',import.meta.url),'utf8');
+ assert.match(css,/@media\(max-width:1023px\)/);
+ assert.match(css,/@media\(max-width:767px\)/);
+ assert.match(css,/grid-template-columns:minmax\(0,1\.05fr\) minmax\(0,\.95fr\)/);
+ assert.match(css,/\.cc-floating-cta/);
+ const car=renderPage(pages.find(page=>page.slug==='remove-background-cars'));
+ assert.doesNotMatch(car,/subpage-home\.css/);
 });
 test('legacy pages without optional fields render no optional markup and keep title equal to H1',()=>{
  const legacy=pages.filter(p=>!p.india&&!p.article&&!['remove-background-cars','transparent-background'].includes(p.slug));
@@ -240,8 +286,9 @@ test('legacy pages without optional fields render no optional markup and keep ti
   assert.equal(html.includes('primaryImageOfPage'),false,`${p.slug} must not emit primaryImageOfPage without images`);
   assert.equal(p.metaTitle,p.title,`${p.slug} metaTitle must default to title`);
   assert.equal(p.h1,p.title,`${p.slug} h1 must default to title`);
-  assert.ok(html.includes(`<title>${p.title} | Clearcutt</title>`),`${p.slug} title must use the title field`);
-  assert.ok(html.includes(`<h1>${p.title}</h1>`),`${p.slug} H1 must use the title field`);
+  assert.ok(html.includes(`<title>${(p.metaTitle||p.title).replaceAll('&','&amp;')} | Clearcutt</title>`),`${p.slug} title must use the configured title field`);
+  const expectedH1 = p.isGuide ? `<h1 id="cc-page-title">${p.h1.replaceAll('&','&amp;')}</h1>` : `<h1>${p.title.replaceAll('&','&amp;')}</h1>`;
+  assert.ok(html.includes(expectedH1),`${p.slug} H1 must use the page heading`);
   assert.equal(html.match(/<html lang="([^"]*)"/)[1],'en',`${p.slug} must default to lang en`);
  }
 });
@@ -283,6 +330,8 @@ test('the transparent landing page mounts the shared editor with upload, process
  // Progressive enhancement: stable bundle placeholders, hashed at build time.
  assert.match(html,/href="\/assets\/transparent-editor\.css"/);
  assert.match(html,/<script type="module" src="\/assets\/transparent-editor\.js"><\/script>/);
+ assert.match(html,/<script type="module" src="\/assets\/subpage-ui\.js"><\/script>/);
+ assert.match(html,/href="\/subpage-home\.css"/);
  const rail=html.match(/<div class="t-sample-track"[\s\S]*?<\/div>/)[0];
  assert.equal((rail.match(/<img[^>]*? src=/g)||[]).length,1,'only the first sample thumbnail should download at initial render');
  assert.equal((rail.match(/data-sample-src=/g)||[]).length,4,'off-screen horizontal samples should keep deferred image URLs');
@@ -631,30 +680,29 @@ test('sitemap publishes one accurate ISO 8601 lastmod for every canonical URL',(
  assert.equal(entries.length,pages.length+1,'every sitemap URL must carry exactly one lastmod');
  const byPath=new Map(entries.map(([,loc,lastmod])=>[new URL(loc).pathname.replace(/\/$/,'')||'/',lastmod]));
  for(const [path,lastmod] of byPath)assert.match(lastmod,/^(?:\d{4}-\d{2}-\d{2}|\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z)$/,`${path} lastmod must be ISO 8601 (date or UTC date-time), got ${lastmod}`);
- // URLs whose meaningful content changed in the 20 November 2026 accuracy update
- // (squash commit 507a76e, 2026-11-20T17:41:15Z) carry that actual UTC instant.
- for(const slug of ['remove-background-products','remove-background-portraits','amazon-flipkart-meesho-product-white-background','remove-background-from-signature-png','remove-bg-shutting-down']){
-  assert.equal(byPath.get(`/${slug}`),'2026-11-20T17:41:15Z',`${slug} lastmod must be the 20 November 2026 update instant`);
+ // The pages materially refreshed for the 31 December 2026 subpage redesign
+ // carry date-only modification values. The home and car page retain their existing dates.
+ const updatedToday=[
+  'how-to-remove-background','remove-background-products','remove-background-portraits','remove-background-animals',
+  'transparent-background','passport-exam-form-white-background','amazon-flipkart-meesho-product-white-background',
+  'remove-background-from-signature-png','remove-bg-shutting-down','photo-ka-background-kaise-hataye','photo-background-hindi'
+ ];
+ for(const slug of updatedToday){
+  assert.equal(byPath.get(`/${slug}`),'2026-12-31',`${slug} sitemap lastmod must reflect its 31 December 2026 update`);
+  assert.equal(pages.find(p=>p.slug===slug).lastModified,'2026-12-31',`${slug} page lastModified must reflect its 31 December 2026 update`);
  }
  assert.equal(byPath.get('/privacy'),'2026-12-22','privacy lastmod must reflect the 22 December 2026 login-activity disclosure update');
- assert.equal(byPath.get('/passport-exam-form-white-background'),'2026-12-04','passport page lastmod must reflect the 4 December 2026 redesign');
+ assert.equal(pages.find(p=>p.slug==='privacy').lastModified,'2026-12-22');
  assert.equal(byPath.get('/about'),'2026-11-22T08:40:02Z','about lastmod must be the documentation-alignment instant');
- // Pages with no meaningful change keep their already accurate date-only values
- // and are never falsely marked as freshly updated.
- assert.equal(byPath.get('/how-to-remove-background'),'2026-11-14');
- assert.equal(byPath.get('/remove-background-animals'),'2026-11-14');
- assert.equal(byPath.get('/remove-background-cars'),'2026-11-27T16:36:00Z','the car guide lastmod must be the one-image-per-row gallery redesign instant');
- assert.equal(byPath.get('/photo-ka-background-kaise-hataye'),'2026-11-25T04:22:00Z','the Hinglish guide was content-corrected on 25 November 2026');
- assert.equal(byPath.get('/transparent-background'),'2026-12-02','the transparent page lastmod must reflect the 2 December 2026 answer and factual-reference update');
- assert.equal(byPath.get('/photo-background-hindi'),'2026-11-25T04:22:00Z','the Hindi guide was content-corrected on 25 November 2026');
+ assert.equal(pages.find(p=>p.slug==='about').lastModified,'2026-11-22');
+ assert.equal(byPath.get('/remove-background-cars'),'2026-11-27T16:36:00Z','the car page lastmod must remain the 27 November gallery redesign instant');
+ assert.equal(pages.find(p=>p.slug==='remove-background-cars').lastModified,'2026-11-27');
  assert.equal(byPath.get('/contact'),'2026-11-13');
- // Page metadata dates also reflect actual content updates.
- const expectedDates={'remove-background-products':'2026-11-20','remove-background-portraits':'2026-11-20','privacy':'2026-12-22','passport-exam-form-white-background':'2026-12-04','amazon-flipkart-meesho-product-white-background':'2026-11-20','remove-background-from-signature-png':'2026-11-20','remove-bg-shutting-down':'2026-11-20','about':'2026-11-22','transparent-background':'2026-12-02','photo-background-hindi':'2026-11-25','photo-ka-background-kaise-hataye':'2026-11-25','remove-background-cars':'2026-11-27','contact':'2026-11-13'};
- for(const [slug,date] of Object.entries(expectedDates))assert.equal(pages.find(p=>p.slug===slug).lastModified,date,`${slug} page lastModified must reflect its actual content update`);
+ assert.equal(pages.find(p=>p.slug==='contact').lastModified,'2026-11-13');
  // The Hindi guide keeps its original publication date.
  assert.equal(pages.find(p=>p.slug==='photo-background-hindi').datePublished,'2026-11-20');
  // No entry may carry a build-time or future timestamp.
- for(const [,loc,lastmod] of entries)assert.ok(lastmod.slice(0,10)<='2026-12-22',`lastmod ${lastmod} for ${loc} must not be a build or future timestamp`);
+ for(const [,loc,lastmod] of entries)assert.ok(lastmod.slice(0,10)<='2026-12-31',`lastmod ${lastmod} for ${loc} must not be a build or future timestamp`);
 });
 test('sitemap URLs stay canonical and complete',()=>{
  const locs=[...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(match=>match[1]);
@@ -715,9 +763,9 @@ test('the four india landing pages are built from the verified content spec with
   assert.equal(p.lang,source.lang);
   assert.equal(p.editorialDate,source.verifiedDate??spec.verifiedDate);
   const html=renderPage(p);
-  assert.ok(html.includes(`<title>${source.title.replaceAll('&','&amp;')} | Clearcutt</title>`),`${p.slug} rendered title`);
+  assert.ok(html.includes(`<title>${(source.metaTitle??source.title).replaceAll('&','&amp;')} | Clearcutt</title>`),`${p.slug} rendered title`);
    if(p.slug==='passport-exam-form-white-background')assert.ok(html.includes(`<h1 id="p-title">${source.h1.replaceAll('&','&amp;')}</h1>`),`${p.slug} H1`);
-   else assert.ok(html.includes(`<h1>${source.h1}</h1>`),`${p.slug} H1`);
+   else assert.ok(html.includes(`<h1 id="cc-page-title">${source.h1.replaceAll('&','&amp;')}</h1>`),`${p.slug} H1`);
   assert.ok(html.includes(`rel="canonical" href="https://clearcutt.in/${p.slug}/"`));
   assert.equal(html.match(/<html lang="([^"]*)"/)[1],source.lang);
   assert.ok(html.includes(`Editorially checked on ${p.editorialDate}`),`${p.slug} editorial checked date`);
@@ -746,7 +794,7 @@ test('the Devanagari and Hinglish guides retain independent canonicals and recip
   for(const [alt,altSlug] of routes)assert.ok(html.includes(`rel="alternate" hreflang="${alt}" href="https://clearcutt.in/${altSlug}/"`));
  }
  const hindi=renderPage(pages.find(p=>p.slug===routes[0][1]));
- assert.match(hindi,/<h1>फ़ोटो का बैकग्राउंड कैसे हटाएँ\?<\/h1>/);
+ assert.match(hindi,/<h1 id="cc-page-title">फ़ोटो का बैकग्राउंड कैसे हटाएँ\?<\/h1>/);
  assert.match(hindi,/अक्सर पूछे जाने वाले सवाल/);
 });
 test('the Hindi and Hinglish guides accurately describe both PNG and JPG exports',()=>{
@@ -825,7 +873,11 @@ test('visible FAQ answers exactly match their FAQPage structured data on the tra
   const faqNode=data['@graph']?.find(node=>node['@type']==='FAQPage')??(data['@type']==='FAQPage'?data:null);
   assert.ok(faqNode,`${slug} must keep its FAQPage structured data`);
   const expected=faqNode.mainEntity.map(item=>[item.name,item.acceptedAnswer.text]);
-  const visible=[...html.matchAll(/<h3>([^<]+)<\/h3><p>(.*?)<\/p>/g)].map(match=>[unescape(match[1]),unescape(match[2])]);
+  const faqStart=html.indexOf('<section class="faq"');
+  const faqEnd=html.indexOf('</section>',faqStart);
+  assert.ok(faqStart>=0&&faqEnd>faqStart,`${slug} must render a visible FAQ section`);
+  const faqHtml=html.slice(faqStart,faqEnd);
+  const visible=[...faqHtml.matchAll(/<h3>([^<]+)<\/h3><p>(.*?)<\/p>/g)].map(match=>[unescape(match[1]),unescape(match[2])]);
   assert.equal(visible.length,expected.length,`${slug} must render one visible answer per structured question`);
   assert.deepEqual(visible,expected,`${slug} visible FAQ content must stay synchronised with its structured data`);
  }
@@ -846,7 +898,8 @@ test('india pages render the passport warning before editing steps, callouts, ci
   const contextual=[...page.matchAll(/<p class="contextual"><a href="([^"]+)">([^<]+)<\/a><\/p>/g)].map(m=>m[1]);
   assert.ok(contextual.length>=2,`${p.slug} must render its contextual links`);
   for(const href of contextual)assert.ok(pages.some(target=>`/${target.slug}/`===href)||href==='/#plans'||href==='/#workspace'||href==='/privacy/',`${p.slug} contextual link ${href} must target a real page`);
-  const cta=page.match(/<a class="cta" href="\/#workspace">([^<]+) →<\/a>/);
+  const cta=page.match(/<a class="cc-primary-link" href="#workspace">([^<]+)</)
+    ||page.match(/<a class="cta" href="(?:\/#workspace|#workspace)">([^<]+)</);
    if(p.slug==='passport-exam-form-white-background')assert.match(page,/<a class="p-final-button" href="#workspace">/,'passport page CTA must return to the live editor');
    else assert.ok(cta&&cta[1].length>10,`${p.slug} primary CTA must use its anchor text`);
   const data=JSON.parse([...page.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/gs)].map(m=>m[1])[0]);
@@ -911,7 +964,7 @@ test('india pages publish no internal implementation details or forbidden claims
  }
 });
 test('legacy pages render byte-identical apart from the shared guide navigation list',()=>{
- const legacy=pages.filter(p=>!p.india&&!p.article);
+ const legacy=pages.filter(p=>!p.india&&!p.article&&!p.isGuide);
  for(const p of legacy){
   const html=renderPage(p);
   assert.equal(html.includes('india'),false,`${p.slug} must not contain india markers`);

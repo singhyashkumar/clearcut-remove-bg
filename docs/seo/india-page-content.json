@@ -364,7 +364,7 @@
       "lang": "en",
       "title": "Amazon, Flipkart, Meesho White Background",
       "renderedTitle": "Amazon, Flipkart, Meesho White Background | Clearcutt",
-      "description": "Put product photos on pure white (#ffffff) locally in Clearcutt. Review Amazon India, Flipkart, Meesho and Myntra category rules and PNG/JPEG formats.",
+      "description": "Create pure white product photos for Amazon India, Flipkart, Meesho and Myntra. Check category rules, then export PNG or JPG with Clearcutt.",
       "h1": "Pure White Product Backgrounds for Amazon India, Flipkart, Meesho and Myntra",
       "lead": "Clearcutt lets Indian ecommerce sellers place single product photos onto a pure white (#ffffff / RGB 255, 255, 255) or transparent background privately in the browser with no watermark. Because catalog image rules vary across Amazon India, Flipkart, Meesho, and Myntra—and by product category—check your seller panel's vertical guidelines and format requirements before uploading.",
       "uniqueIntent": "Indian marketplace sellers preparing #ffffff (RGB 255, 255, 255) catalog images who need accurate boundaries on Amazon India, Flipkart, Meesho, and Myntra category rules, PNG vs JPEG upload formats, Trim empty edges behavior, and single-image local editing.",
@@ -523,7 +523,8 @@
         "SRC-FLIPKART-FASHION",
         "SRC-MEESHO-CATALOG",
         "SRC-MYNTRA-CATALOG"
-      ]
+      ],
+      "metaTitle": "Amazon, Flipkart & Meesho White Background"
     },
     {
       "slug": "remove-background-from-signature-png",
