@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { pages } from './seo.ts';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 const root = resolve('dist');
