@@ -17,13 +17,7 @@ export function initSubpageUi(doc: Document = document): void {
     const after = quality.querySelector<HTMLImageElement>('[data-cc-quality-after]');
     const before = quality.querySelector<HTMLImageElement>('[data-cc-quality-before] img');
     const slider = quality.querySelector<HTMLInputElement>('[data-cc-quality-slider]');
-    const backdrops: Record<string, string> = {
-      products: '#dce8d8',
-      people: '#e9e2d8',
-      animals: '#d8e4db',
-      cars: '#dce4ea',
-      graphics: '#efe0d9',
-    };
+    const allowedCategories = new Set(['products', 'people', 'animals', 'cars', 'graphics']);
     const updateSplit = () => {
       const value = Math.max(0, Math.min(100, Number(slider?.value ?? 50)));
       quality.dataset.split = String(value);
@@ -31,7 +25,7 @@ export function initSubpageUi(doc: Document = document): void {
     };
     const choose = (button: HTMLButtonElement) => {
       const key = button.dataset.ccCategory;
-      if (!key || !Object.hasOwn(backdrops, key) || !after || !before) return;
+      if (!key || !allowedCategories.has(key) || !after || !before) return;
       const image = '/artwork/gallery/' + key + '.webp';
       quality.dataset.ccCategory = key;
       quality.setAttribute('aria-labelledby', button.id);
