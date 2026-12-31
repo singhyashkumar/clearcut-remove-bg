@@ -69,7 +69,14 @@ export function renderSubpageTrustStrip(): string {
   '</div>';
 }
 
-export function renderSubpageHomeSections(initialCategory = 'products'): string {
+export function renderSubpageVideoSection(): string {
+  return '<section class="cc-home-section cc-demo-section" aria-labelledby="cc-demo-heading">' +
+    '<div class="cc-demo-section-copy"><p class="cc-eyebrow">SEE THE WORKFLOW</p><h2 id="cc-demo-heading">Picture a new setting</h2><p>Watch how a background-free subject can be used on a fresh canvas. The animation is a product illustration, not a measured result from your own photo.</p><a class="cc-text-link" href="#workspace">Try it with your photo →</a></div>' +
+    '<figure class="cc-page-demo"><div class="cc-page-demo-frame"><img src="/artwork/hero-demo.jpg" data-cc-hero-demo data-gif-src="/artwork/hero-demo.gif" width="360" height="202" alt="Animated Clearcutt background-removal product demonstration preview" loading="lazy" decoding="async"><button type="button" class="cc-demo-play" data-cc-play-demo><span aria-hidden="true">▶</span> Play demo</button></div><figcaption>Original Clearcutt demo artwork. It is not a customer photo or a benchmark.</figcaption></figure>' +
+  '</section>';
+}
+
+export function renderSubpageHomeSections(initialCategory = 'products', includeVideo = true): string {
   const selected = categories.find(item => item.key === initialCategory) || categories[0];
   const tabs = categories.map((item, index) =>
     '<button type="button" role="tab" data-cc-category="' + item.key + '" aria-selected="' + String(item.key === selected.key) + '" tabindex="' + (item.key === selected.key ? '0' : '-1') + '">' + item.label + '</button>'
@@ -85,7 +92,7 @@ export function renderSubpageHomeSections(initialCategory = 'products'): string 
   ].map(item =>
     '<a class="cc-use-card" href="' + item.href + '"><span class="cc-use-icon" aria-hidden="true">' + item.icon + '</span><strong>' + item.title + '</strong><span>' + item.copy + '</span><em>Explore guide →</em></a>'
   ).join('');
-  return renderSubpageTrustStrip() +
+  return renderSubpageTrustStrip() + (includeVideo ? renderSubpageVideoSection() : '') +
     '<section class="cc-home-section cc-quality-section" id="cc-quality" aria-labelledby="cc-quality-heading">' +
       '<div class="cc-section-heading"><p class="cc-eyebrow">SEE THE POSSIBILITIES</p><h2 id="cc-quality-heading">Stunning quality, across different subjects</h2><p>Switch the example and move the slider to compare the same original artwork on a studio background and a transparency preview.</p></div>' +
       '<div class="cc-quality-tabs" role="tablist" aria-label="Photo categories">' + tabs + '</div>' +
