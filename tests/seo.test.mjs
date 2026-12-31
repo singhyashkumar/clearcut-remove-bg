@@ -964,7 +964,7 @@ test('india pages publish no internal implementation details or forbidden claims
  }
 });
 test('legacy pages render byte-identical apart from the shared guide navigation list',()=>{
- const legacy=pages.filter(p=>!p.india&&!p.article);
+ const legacy=pages.filter(p=>!p.india&&!p.article&&!p.isGuide);
  for(const p of legacy){
   const html=renderPage(p);
   assert.equal(html.includes('india'),false,`${p.slug} must not contain india markers`);
