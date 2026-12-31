@@ -218,17 +218,63 @@ test('remove.bg migration explainer is factual, sourced and uses Article schema'
  const page=pages.find(item=>item.slug==='remove-bg-shutting-down');
  assert.ok(page,'time-sensitive migration explainer must be generated');
  const html=renderPage(page);
- assert.match(html,/https:\/\/www\.remove\.bg\/faq\//);
- assert.match(html,/https:\/\/www\.remove\.bg\/bg\/api\//);
- assert.match(html,/https:\/\/www\.canva\.com\/help\/background-remover\//);
+ assert.match(html,/https:\/\/www\.canva\.com\/help\/removebg-migrated-to-canva\//);
+ assert.match(html,/https:\/\/migration\.remove\.bg\/api\//);
+ assert.match(html,/https:\/\/www\.canva\.com\/features\/background-remover\//);
  assert.match(html,/not affiliated with remove\.bg, Canva or Leonardo\.Ai/i);
  assert.match(html,/does not offer a public API/);
  const data=JSON.parse(html.match(/<script type="application\/ld\+json">(.*?)<\/script>/s)[1]);
  assert.equal(data['@type'],'Article');
  assert.equal(data.datePublished,'2026-11-14');
- assert.equal(data.dateModified,'2026-11-20');
+ assert.equal(data.dateModified,'2026-12-31');
  assert.equal(data.author.name,'Clearcutt');
  assert.equal(data.mainEntityOfPage,'https://clearcutt.in/remove-bg-shutting-down/');
+});
+test('homepage-inspired modules are shared by guide pages but never touch the home or car page',()=>{
+ const eligible=pages.filter(page=>page.isGuide&&!['remove-background-cars'].includes(page.slug));
+ assert.ok(eligible.length>=10,'expected the tool subpages to share the homepage modules');
+ for(const page of eligible){
+  const html=renderPage(page);
+  assert.match(html,/class="cc-home-section cc-quality-section"/,page.slug+' must include the image comparison carousel');
+  assert.match(html,/class="cc-feature-section"/,page.slug+' must include the background preview');
+  assert.match(html,/class="cc-use-grid"/,page.slug+' must include the use-case cards');
+  assert.match(html,/class="cc-how-grid"/,page.slug+' must include the 3-step workflow');
+  assert.match(html,/class="cc-inspiration-grid"/,page.slug+' must include the inspiration gallery');
+  assert.match(html,/data-cc-floating-cta/,page.slug+' must include the floating editor CTA');
+  assert.match(html,/href="\/subpage-home\.css"/,page.slug+' must use the scoped responsive stylesheet');
+  assert.match(html,/src="\/assets\/subpage-ui\.js"/,page.slug+' must load the isolated module interactions');
+  assert.match(html,/id="workspace"/,page.slug+' must retain the shared image editor');
+ }
+ const car=renderPage(pages.find(page=>page.slug==='remove-background-cars'));
+ assert.doesNotMatch(car,/cc-home-section|cc-page-hero|cc-floating-cta|subpage-home\.css|subpage-ui\.js/,
+  'the existing car page must not inherit the new layout or interaction bundle');
+ const home=enhanceHome(readFileSync(new URL('../index.html',import.meta.url),'utf8'));
+ assert.doesNotMatch(home,/cc-home-section|cc-page-hero|subpage-home\.css|subpage-ui\.js/,
+  'the homepage markup must remain outside the new subpage system');
+});
+test('passport page keeps its existing top fold and adds homepage modules only below the original page content',()=>{
+ const html=renderPage(pages.find(page=>page.slug==='passport-exam-form-white-background'));
+ const heroStart=html.indexOf('<section class="p-hero"');
+ const heroEnd=html.indexOf('</section>',heroStart);
+ const moduleStart=html.indexOf('<section class="cc-home-section');
+ assert.ok(heroStart>=0&&heroEnd>heroStart,'the existing passport hero must remain present');
+ assert.ok(moduleStart>heroEnd,'new homepage modules must be below the existing passport top section');
+ assert.match(html,/id="p-title"/);
+ assert.match(html,/id="passport-photo-rules"/);
+ assert.match(html,/class="p-showcase-grid"/);
+ assert.match(html,/class="p-editor-col"/);
+ assert.match(html,/class="p-compliance"/);
+ assert.match(html,/class="cc-quality-section"/);
+ assert.match(html,/src="\/assets\/subpage-ui\.js"/);
+});
+test('the shared subpage stylesheet has desktop and mobile layouts without loading on the car page',()=>{
+ const css=readFileSync(new URL('../public/subpage-home.css',import.meta.url),'utf8');
+ assert.match(css,/@media\(max-width:1023px\)/);
+ assert.match(css,/@media\(max-width:767px\)/);
+ assert.match(css,/grid-template-columns:minmax\(0,1\.05fr\) minmax\(0,\.95fr\)/);
+ assert.match(css,/\.cc-floating-cta/);
+ const car=renderPage(pages.find(page=>page.slug==='remove-background-cars'));
+ assert.doesNotMatch(car,/subpage-home\.css/);
 });
 test('legacy pages without optional fields render no optional markup and keep title equal to H1',()=>{
  const legacy=pages.filter(p=>!p.india&&!p.article&&!['remove-background-cars','transparent-background'].includes(p.slug));
@@ -283,6 +329,8 @@ test('the transparent landing page mounts the shared editor with upload, process
  // Progressive enhancement: stable bundle placeholders, hashed at build time.
  assert.match(html,/href="\/assets\/transparent-editor\.css"/);
  assert.match(html,/<script type="module" src="\/assets\/transparent-editor\.js"><\/script>/);
+ assert.match(html,/<script type="module" src="\/assets\/subpage-ui\.js"><\/script>/);
+ assert.match(html,/href="\/subpage-home\.css"/);
  const rail=html.match(/<div class="t-sample-track"[\s\S]*?<\/div>/)[0];
  assert.equal((rail.match(/<img[^>]*? src=/g)||[]).length,1,'only the first sample thumbnail should download at initial render');
  assert.equal((rail.match(/data-sample-src=/g)||[]).length,4,'off-screen horizontal samples should keep deferred image URLs');
