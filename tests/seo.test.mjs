@@ -679,30 +679,29 @@ test('sitemap publishes one accurate ISO 8601 lastmod for every canonical URL',(
  assert.equal(entries.length,pages.length+1,'every sitemap URL must carry exactly one lastmod');
  const byPath=new Map(entries.map(([,loc,lastmod])=>[new URL(loc).pathname.replace(/\/$/,'')||'/',lastmod]));
  for(const [path,lastmod] of byPath)assert.match(lastmod,/^(?:\d{4}-\d{2}-\d{2}|\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z)$/,`${path} lastmod must be ISO 8601 (date or UTC date-time), got ${lastmod}`);
- // URLs whose meaningful content changed in the 20 November 2026 accuracy update
- // (squash commit 507a76e, 2026-11-20T17:41:15Z) carry that actual UTC instant.
- for(const slug of ['remove-background-products','remove-background-portraits','amazon-flipkart-meesho-product-white-background','remove-background-from-signature-png','remove-bg-shutting-down']){
-  assert.equal(byPath.get(`/${slug}`),'2026-11-20T17:41:15Z',`${slug} lastmod must be the 20 November 2026 update instant`);
+ // The pages materially refreshed for the 31 December 2026 subpage redesign
+ // carry date-only modification values. The home and car page retain their existing dates.
+ const updatedToday=[
+  'how-to-remove-background','remove-background-products','remove-background-portraits','remove-background-animals',
+  'transparent-background','passport-exam-form-white-background','amazon-flipkart-meesho-product-white-background',
+  'remove-background-from-signature-png','remove-bg-shutting-down','photo-ka-background-kaise-hataye','photo-background-hindi'
+ ];
+ for(const slug of updatedToday){
+  assert.equal(byPath.get(`/${slug}`),'2026-12-31',`${slug} sitemap lastmod must reflect its 31 December 2026 update`);
+  assert.equal(pages.find(p=>p.slug===slug).lastModified,'2026-12-31',`${slug} page lastModified must reflect its 31 December 2026 update`);
  }
  assert.equal(byPath.get('/privacy'),'2026-12-22','privacy lastmod must reflect the 22 December 2026 login-activity disclosure update');
- assert.equal(byPath.get('/passport-exam-form-white-background'),'2026-12-04','passport page lastmod must reflect the 4 December 2026 redesign');
+ assert.equal(pages.find(p=>p.slug==='privacy').lastModified,'2026-12-22');
  assert.equal(byPath.get('/about'),'2026-11-22T08:40:02Z','about lastmod must be the documentation-alignment instant');
- // Pages with no meaningful change keep their already accurate date-only values
- // and are never falsely marked as freshly updated.
- assert.equal(byPath.get('/how-to-remove-background'),'2026-11-14');
- assert.equal(byPath.get('/remove-background-animals'),'2026-11-14');
- assert.equal(byPath.get('/remove-background-cars'),'2026-11-27T16:36:00Z','the car guide lastmod must be the one-image-per-row gallery redesign instant');
- assert.equal(byPath.get('/photo-ka-background-kaise-hataye'),'2026-11-25T04:22:00Z','the Hinglish guide was content-corrected on 25 November 2026');
- assert.equal(byPath.get('/transparent-background'),'2026-12-02','the transparent page lastmod must reflect the 2 December 2026 answer and factual-reference update');
- assert.equal(byPath.get('/photo-background-hindi'),'2026-11-25T04:22:00Z','the Hindi guide was content-corrected on 25 November 2026');
+ assert.equal(pages.find(p=>p.slug==='about').lastModified,'2026-11-22');
+ assert.equal(byPath.get('/remove-background-cars'),'2026-11-27T16:36:00Z','the car page lastmod must remain the 27 November gallery redesign instant');
+ assert.equal(pages.find(p=>p.slug==='remove-background-cars').lastModified,'2026-11-27');
  assert.equal(byPath.get('/contact'),'2026-11-13');
- // Page metadata dates also reflect actual content updates.
- const expectedDates={'remove-background-products':'2026-11-20','remove-background-portraits':'2026-11-20','privacy':'2026-12-22','passport-exam-form-white-background':'2026-12-04','amazon-flipkart-meesho-product-white-background':'2026-11-20','remove-background-from-signature-png':'2026-11-20','remove-bg-shutting-down':'2026-11-20','about':'2026-11-22','transparent-background':'2026-12-02','photo-background-hindi':'2026-11-25','photo-ka-background-kaise-hataye':'2026-11-25','remove-background-cars':'2026-11-27','contact':'2026-11-13'};
- for(const [slug,date] of Object.entries(expectedDates))assert.equal(pages.find(p=>p.slug===slug).lastModified,date,`${slug} page lastModified must reflect its actual content update`);
+ assert.equal(pages.find(p=>p.slug==='contact').lastModified,'2026-11-13');
  // The Hindi guide keeps its original publication date.
  assert.equal(pages.find(p=>p.slug==='photo-background-hindi').datePublished,'2026-11-20');
  // No entry may carry a build-time or future timestamp.
- for(const [,loc,lastmod] of entries)assert.ok(lastmod.slice(0,10)<='2026-12-22',`lastmod ${lastmod} for ${loc} must not be a build or future timestamp`);
+ for(const [,loc,lastmod] of entries)assert.ok(lastmod.slice(0,10)<='2026-12-31',`lastmod ${lastmod} for ${loc} must not be a build or future timestamp`);
 });
 test('sitemap URLs stay canonical and complete',()=>{
  const locs=[...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(match=>match[1]);
