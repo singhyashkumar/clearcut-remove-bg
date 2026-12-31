@@ -1,3 +1,4 @@
+:root{--cc-green:#1d705b;--cc-ink:#283d34;--cc-muted:#68746d;--cc-line:#e4e9e3}
 /* Homepage-inspired subpage system. All styles are scoped so the homepage,
    car guide and the passport page's existing first-fold styles remain intact. */
 .cc-subpage-page{--cc-green:#1d705b;--cc-ink:#283d34;--cc-muted:#68746d;--cc-line:#e4e9e3;color:#454545;background:#fff;font-family:'Canva Sans',Arial,sans-serif;line-height:1.6}
@@ -209,4 +210,46 @@
 @media(prefers-reduced-motion:reduce){
  .cc-use-card,.cc-floating-cta{transition:none}
  .cc-use-card:hover{transform:none}
+}
+
+.cc-demo-section{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);align-items:center;gap:clamp(24px,4vw,54px);padding:28px clamp(18px,3vw,34px);border-radius:22px;background:#f5f7f1}
+.cc-demo-section .cc-demo-section-copy h2{margin:0 0 12px;color:var(--cc-ink);font:700 clamp(28px,3vw,40px)/1.2 Poppins,Arial,sans-serif;letter-spacing:-.8px}
+.cc-demo-section .cc-demo-section-copy p:not(.cc-eyebrow){color:#5f6c64;font-size:15px;line-height:1.75}
+.cc-demo-section .cc-page-demo{max-width:none;width:100%}
+.cc-subpage-page .cc-article-body{max-width:980px;margin:52px auto 0;padding:0 clamp(4px,1.2vw,14px)}
+.cc-subpage-page .cc-article-body>section{margin:35px 0 0;padding:0 0 29px;border-bottom:1px solid #edf0ec}
+.cc-subpage-page .cc-article-body h2{margin:0 0 12px;color:#283d34;font:700 clamp(23px,2.4vw,31px)/1.25 Poppins,Arial,sans-serif;letter-spacing:-.55px}
+.cc-subpage-page .cc-article-body p,.cc-subpage-page .cc-article-body li{color:#58675f;font-size:16px;line-height:1.8}
+.cc-subpage-page .cc-article-body p{margin:0 0 12px}
+.cc-subpage-page .cc-article-body a{color:#1d705b;font-weight:700}
+.cc-subpage-page .cc-article-body ul,.cc-subpage-page .cc-article-body ol{padding-left:24px}
+.cc-subpage-page .cc-article-body .guide-visual{max-width:880px;margin:26px auto;padding:0;overflow:hidden;border:1px solid #e1e8df;border-radius:18px;background:#f5f7f1}
+.cc-subpage-page .cc-article-body .guide-visual-image{display:block;width:100%;height:auto}
+.cc-subpage-page .cc-article-body .guide-visual figcaption{padding:10px 14px;color:#78857c;font-size:11px}
+.cc-subpage-page .cc-article-body .editorial-note{padding:14px 16px;border-left:3px solid #1d705b;background:#f1f6ef;color:#43584a;font-size:13px}
+.cc-subpage-page .cc-article-cta{text-align:center;margin:34px 0 12px}
+.cc-subpage-page .cc-article-cta a{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:12px 22px;border-radius:999px;background:#1d705b;color:white;font-size:13px;text-decoration:none}
+.cc-subpage-page .faq{max-width:980px;margin:64px auto;padding:0 clamp(4px,1.2vw,14px)}
+.cc-subpage-page .faq h2{color:#283d34;font:700 clamp(26px,3vw,36px)/1.2 Poppins,Arial,sans-serif;letter-spacing:-.8px}
+.cc-subpage-page .faq h3{margin:22px 0 7px;color:#394b40;font-size:16px;line-height:1.5}
+.cc-subpage-page .faq p{color:#5f6c64;font-size:14px;line-height:1.75}
+.cc-related-guides{max-width:980px;margin:54px auto 0;padding:24px 0 0;border-top:1px solid #e6ece5}
+.cc-related-guides h2{font:700 24px/1.3 Poppins,Arial,sans-serif;color:#283d34}
+.cc-related-guides ul{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 22px;padding:0;list-style:none}
+.cc-related-guides li{border-top:1px solid #e7ece6}
+.cc-related-guides a{display:block;padding:12px 0;color:#1d705b;font-size:12px;line-height:1.55;text-decoration:none}
+.cc-finish-preview[data-cc-finish="transparent"] .cc-finish-stage{background-image:conic-gradient(#e7ebe6 25%,#fff 0 50%,#e7ebe6 0 75%,#fff 0);background-size:20px 20px}
+@media(max-width:767px){
+ .cc-demo-section{grid-template-columns:1fr;gap:18px;padding:18px 14px;border-radius:16px}
+ .cc-demo-section .cc-demo-section-copy h2{font-size:28px}
+ .cc-demo-section .cc-demo-section-copy p:not(.cc-eyebrow){font-size:13px;line-height:1.65}
+ .cc-subpage-page .cc-article-body{margin-top:32px;padding:0 2px}
+ .cc-subpage-page .cc-article-body>section{margin-top:27px;padding-bottom:22px}
+ .cc-subpage-page .cc-article-body h2{font-size:22px}
+ .cc-subpage-page .cc-article-body p,.cc-subpage-page .cc-article-body li{font-size:13px;line-height:1.75}
+ .cc-subpage-page .faq{margin:42px auto}
+ .cc-subpage-page .faq h2{font-size:27px}
+ .cc-subpage-page .faq h3{font-size:14px}
+ .cc-subpage-page .faq p{font-size:12px}
+ .cc-related-guides ul{grid-template-columns:1fr}
 }
